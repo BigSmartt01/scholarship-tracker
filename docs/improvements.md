@@ -2,9 +2,9 @@
 
 ## Completed in the current workflow export
 
-- Scan both Masters and Undergraduate scholarship categories.
+- Scan the Masters category only; Undergraduate/Bachelor's and PhD-only programmes are excluded before AI and spreadsheet append.
 - Filter obvious personal success stories, profile articles, GPA/CGPA posts, and unrelated freebies before fetching detail pages.
-- Deduplicate repeated opportunity URLs across the source categories.
+- Deduplicate repeated opportunity URLs within the listing.
 - Keep AI context focused on the article Summary and required-documents excerpt.
 - Match the Status and Priority dropdowns and display links as compact hyperlinks.
 

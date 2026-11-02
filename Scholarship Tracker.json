@@ -215,7 +215,7 @@
         "messages": {
           "values": [
             {
-              "content": "You are a precise scholarship data extractor. Input has already been title-filtered as a scholarship opportunity. You receive compact fields from the article Summary and a focused documents excerpt. Fill only missing fields using information explicitly present in this input. Never invent data. Keep all existing non-null values unchanged. Treat DegreeLevelGuess as authoritative when present; if no study level is stated, return null. Funding Type must be a short label (Full Scholarship, Partial Scholarship, Tuition Waiver, or another concise explicit label). Put covered costs into Benefits. Return valid JSON only, no markdown or explanation.",
+              "content": "You are a precise scholarship data extractor. Input has already been filtered to Masters-level opportunities. You receive compact fields from the article Summary and a focused documents excerpt. Fill only missing fields using information explicitly present in this input. Never invent data. Keep all existing non-null values unchanged. Treat DegreeLevelGuess as authoritative when present. Funding Type must be a short label (Full Scholarship, Partial Scholarship, Tuition Waiver, or another concise explicit label). Put covered costs into Benefits. Return valid JSON only, no markdown or explanation.",
               "role": "assistant"
             },
             {
@@ -267,7 +267,7 @@
     },
     {
       "parameters": {
-        "jsCode": "return [\n  {\n    json: {\n      listingUrl: 'https://www.scholarshipregion.com/category/scholarships/masters-scholarships/',\n      targetStudyLevel: 'Masters'\n    }\n  },\n  {\n    json: {\n      listingUrl: 'https://www.scholarshipregion.com/category/scholarships/undergraduate-scholarships/',\n      targetStudyLevel: 'Undergraduate'\n    }\n  }\n];"
+        "jsCode": "return [{\n  json: {\n    listingUrl: 'https://www.scholarshipregion.com/category/scholarships/masters-scholarships/',\n    targetStudyLevel: 'Masters'\n  }\n}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -394,7 +394,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const pages = $input.all();\nconst seen = new Set();\nconst results = [];\n\nconst BLOCKED_PATHS = [\n  '/category/', '/tag/', '/author/', '/page/', '/wp-content/',\n  '/about-us', '/contact-us', '/advertise', '/find-scholarships',\n  '/scholarship-region-whatsapp-groups'\n];\nconst OPPORTUNITY_TITLE = /\\b(?:scholarships?|fellowships?|bursar(?:y|ies)|studentships?|grants?|financial aid|tuition (?:waiver|discount|funding)|assistantships?)\\b/i;\nconst STORY_OR_NOISE = [\n  /^\\s*meet\\b/i,\n  /^\\s*young\\s+(?:lady|man|scholar)\\b.*\\b(?:won|wins|earned|secured|graduated)\\b/i,\n  /^\\s*how\\b.*\\b(?:graduated|earned|secured|outperformed)\\b/i,\n  /\\b(?:overall best student|best student|CGPA|GPA|graduated as|secured \\d+ PhD offers)\\b/i,\n  /\\b(?:google free gemini|free gemini|gemini pro|free google)\\b/i\n];\n\nfunction canonicalKey(value) {\n  try {\n    const url = new URL(value);\n    url.search = '';\n    url.hash = '';\n    url.pathname = url.pathname.replace(/\\/+$/, '');\n    return url.toString().toLowerCase().replace(/\\/$/, '');\n  } catch (e) {\n    return String(value).trim().toLowerCase().replace(/[?#].*$/, '').replace(/\\/+$/, '');\n  }\n}\n\nfor (const page of pages) {\n  const data = page.json || {};\n  const titles = Array.isArray(data.title) ? data.title : [];\n  const links = Array.isArray(data.link) ? data.link : [];\n\n  for (let i = 0; i < Math.min(titles.length, links.length); i++) {\n    const title = String(titles[i] || '').replace(/\\s+/g, ' ').trim();\n    let link = String(links[i] || '').trim();\n    if (!title || !link) continue;\n\n    if (link.startsWith('/')) link = 'https://www.scholarshipregion.com' + link;\n    try {\n      const parsed = new URL(link);\n      if (!['scholarshipregion.com', 'www.scholarshipregion.com'].includes(parsed.hostname.toLowerCase())) continue;\n      parsed.protocol = 'https:';\n      link = parsed.toString();\n    } catch (e) {\n      continue;\n    }\n\n    if (BLOCKED_PATHS.some((path) => link.includes(path))) continue;\n    if (!OPPORTUNITY_TITLE.test(title)) continue;\n    if (STORY_OR_NOISE.some((pattern) => pattern.test(title))) continue;\n\n    const key = canonicalKey(link);\n    if (seen.has(key)) continue;\n    seen.add(key);\n\n    results.push({\n      json: {\n        Programme: title,\n        Link: link,\n        SourceStudyLevel: data.targetStudyLevel || null,\n        Status: null\n      }\n    });\n  }\n}\n\nreturn results;"
+        "jsCode": "const pages = $input.all();\nconst seen = new Set();\nconst results = [];\n\nconst BLOCKED_PATHS = [\n  '/category/', '/tag/', '/author/', '/page/', '/wp-content/',\n  '/about-us', '/contact-us', '/advertise', '/find-scholarships',\n  '/scholarship-region-whatsapp-groups'\n];\nconst OPPORTUNITY_TITLE = /\\b(?:scholarships?|fellowships?|bursar(?:y|ies)|studentships?|grants?|financial aid|tuition (?:waiver|discount|funding)|assistantships?)\\b/i;\nconst UNDERGRADUATE_TITLE = /\\bundergraduates?\\b|\\bbachelor(?:'s|s)?\\b|\\bBSc\\b|\\bBA\\b|\\bLLB\\b/i;\nconst STORY_OR_NOISE = [\n  /^\\s*meet\\b/i,\n  /^\\s*young\\s+(?:lady|man|scholar)\\b.*\\b(?:won|wins|earned|secured|graduated)\\b/i,\n  /^\\s*how\\b.*\\b(?:graduated|earned|secured|outperformed)\\b/i,\n  /\\b(?:overall best student|best student|CGPA|GPA|graduated as|secured \\d+ PhD offers)\\b/i,\n  /\\b(?:google free gemini|free gemini|gemini pro|free google)\\b/i\n];\n\nfunction canonicalKey(value) {\n  try {\n    const url = new URL(value);\n    url.search = '';\n    url.hash = '';\n    url.pathname = url.pathname.replace(/\\/+$/, '');\n    return url.toString().toLowerCase().replace(/\\/$/, '');\n  } catch (e) {\n    return String(value).trim().toLowerCase().replace(/[?#].*$/, '').replace(/\\/+$/, '');\n  }\n}\n\nfor (const page of pages) {\n  const data = page.json || {};\n  const titles = Array.isArray(data.title) ? data.title : [];\n  const links = Array.isArray(data.link) ? data.link : [];\n\n  for (let i = 0; i < Math.min(titles.length, links.length); i++) {\n    const title = String(titles[i] || '').replace(/\\s+/g, ' ').trim();\n    let link = String(links[i] || '').trim();\n    if (!title || !link || UNDERGRADUATE_TITLE.test(title)) continue;\n\n    if (link.startsWith('/')) link = 'https://www.scholarshipregion.com' + link;\n    try {\n      const parsed = new URL(link);\n      if (!['scholarshipregion.com', 'www.scholarshipregion.com'].includes(parsed.hostname.toLowerCase())) continue;\n      parsed.protocol = 'https:';\n      link = parsed.toString();\n    } catch (e) {\n      continue;\n    }\n\n    if (BLOCKED_PATHS.some((path) => link.includes(path))) continue;\n    if (!OPPORTUNITY_TITLE.test(title)) continue;\n    if (STORY_OR_NOISE.some((pattern) => pattern.test(title))) continue;\n\n    const key = canonicalKey(link);\n    if (seen.has(key)) continue;\n    seen.add(key);\n\n    results.push({\n      json: {\n        Programme: title,\n        Link: link,\n        SourceStudyLevel: 'Masters',\n        Status: null\n      }\n    });\n  }\n}\n\nreturn results;"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -532,7 +532,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const EXCLUDED_PATTERNS = [\n  /south african?\\s*(citizens?|residents?|nationals?)\\s*only/i,\n  /kenyan?\\s*(citizens?|residents?|nationals?)\\s*only/i,\n  /ghanaian?\\s*(citizens?|residents?|nationals?)\\s*only/i,\n  /open only to\\s+(south africans?|kenyans?|ghanaians?)/i,\n  /must be a (south african|kenyan|ghanaian)\\s*(citizen|national|resident)/i\n];\n\nconst item = $input.first().json;\nconst checkText = `${item['Eligibility Notes Raw'] || ''} ${item.pageExcerpt || ''}`;\n\nconst isExcluded = EXCLUDED_PATTERNS.some(p => p.test(checkText));\nconst mentionsNigeriaOrAll = /nigeria|all countries|all nationalities/i.test(checkText);\n\nreturn [{\n  json: {\n    ...item,\n    eligible: !(isExcluded && !mentionsNigeriaOrAll)\n  }\n}];"
+        "jsCode": "const EXCLUDED_PATTERNS = [\n  /south african?\\s*(citizens?|residents?|nationals?)\\s*only/i,\n  /kenyan?\\s*(citizens?|residents?|nationals?)\\s*only/i,\n  /ghanaian?\\s*(citizens?|residents?|nationals?)\\s*only/i,\n  /open only to\\s+(south africans?|kenyans?|ghanaians?)/i,\n  /must be a (south african|kenyan|ghanaian)\\s*(citizen|national|resident)/i\n];\n\nconst item = $input.first().json;\nconst checkText = `${item['Eligibility Notes Raw'] || ''} ${item.pageExcerpt || ''}`;\nconst isExcluded = EXCLUDED_PATTERNS.some((pattern) => pattern.test(checkText));\nconst mentionsNigeriaOrAll = /nigeria|all countries|all nationalities/i.test(checkText);\n\n// Decide study level from the programme title/category, not eligibility text\n// (Masters applicants commonly need an existing bachelor's degree).\nconst levelText = `${item.Programme || ''} ${item.Category || ''} ${item.DegreeLevelGuess || ''} ${item.SourceStudyLevel || ''}`;\nconst hasNonMastersLevel = /\\bundergraduates?\\b|\\bbachelor(?:'s|s)?\\b|\\bBSc\\b|\\bBA\\b|\\bLLB\\b|\\bPhD\\b|\\bdoctoral\\b/i.test(levelText);\nconst hasMastersLevel = /\\bmasters?\\b|\\bmaster['’]?s\\b/i.test(levelText);\n\nreturn [{\n  json: {\n    ...item,\n    mastersEligible: hasMastersLevel && !hasNonMastersLevel,\n    eligible: !(isExcluded && !mentionsNigeriaOrAll)\n  }\n}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -613,6 +613,40 @@
       ],
       "id": "e0ef6fbc-25a3-40f4-8009-26f897a8d1b5",
       "name": "Clean AI Output & Merge"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "masters-only-condition",
+              "leftValue": "={{ $json.mastersEligible }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        6848,
+        3888
+      ],
+      "id": "n21-if-masters-only",
+      "name": "Masters Programme?"
     }
   ],
   "pinData": {},
@@ -790,7 +824,7 @@
       "main": [
         [
           {
-            "node": "Still Eligible?",
+            "node": "Masters Programme?",
             "type": "main",
             "index": 0
           }
@@ -842,6 +876,24 @@
         [
           {
             "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Masters Programme?": {
+      "main": [
+        [
+          {
+            "node": "Still Eligible?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait1",
             "type": "main",
             "index": 0
           }

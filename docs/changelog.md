@@ -10,6 +10,12 @@
 - Formatted the Link cell as a compact `Open` hyperlink.
 - Added this README and `improvements.md`.
 
+## 2026-11-02 - Masters-only correction
+
+- Removed the Undergraduate category source. The workflow now scans the Masters category only.
+- Added a listing-title rule for Undergraduate/Bachelor's programme signals and a post-summary Masters gate. Undergraduate and PhD-only records return to the loop without reaching AI or Google Sheets.
+- Moved this log and the improvements list under `docs/` and updated the README paths.
+
 ## Update rule
 
 When changing the workflow, add a dated entry here describing the affected nodes, the reason for the change, and any behavior or setup implications. Keep `codeCorrection.js` synchronized with `Clean AI Output & Merge` in the workflow export.
