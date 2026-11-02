@@ -1,0 +1,496 @@
+{
+  "name": "Scholarship Tracker v2",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [-1000, 300],
+      "id": "n1-trigger",
+      "name": "When clicking 'Execute workflow'"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "listingUrl",
+              "type": "string",
+              "value": "https://www.scholarshipregion.com/category/scholarships/masters-scholarships/"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [-800, 300],
+      "id": "n2-config",
+      "name": "Config"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.listingUrl }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [-600, 300],
+      "id": "n3-http-listing",
+      "name": "Fetch Listing Page",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "continueOnFail": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.error !== undefined && $json.error !== null }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [-400, 300],
+      "id": "n4-if-listing-failed",
+      "name": "Listing Fetch Failed?"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b1",
+              "name": "status",
+              "type": "string",
+              "value": "Listing page unreachable after 3 retries. Check the URL or the site may be down/blocking requests."
+            },
+            {
+              "id": "b2",
+              "name": "errorDetail",
+              "type": "string",
+              "value": "={{ JSON.stringify($json.error) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [-400, 480],
+      "id": "n5-log-listing-error",
+      "name": "Log Listing Error (stop here)"
+    },
+    {
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "title",
+              "cssSelector": "h3 a",
+              "returnValue": "text",
+              "returnArray": true
+            },
+            {
+              "key": "link",
+              "cssSelector": "h3 a",
+              "returnValue": "attribute",
+              "attribute": "href",
+              "returnArray": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [-200, 300],
+      "id": "n6-html-titles-links",
+      "name": "Extract Titles & Links"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nconst titles = Array.isArray(data.title) ? data.title : [];\nconst links = Array.isArray(data.link) ? data.link : [];\n\nconst seen = new Set();\nconst results = [];\n\nconst BLOCKED_PATTERNS = [\n  '/category/', '/tag/', '/author/', '/page/', '/wp-content/',\n  '/about-us', '/contact-us', '/advertise', '/find-scholarships',\n  '/scholarship-region-whatsapp-groups'\n];\n\nfor (let i = 0; i < titles.length; i++) {\n  const title = (titles[i] || '').trim();\n  let link = (links[i] || '').trim();\n\n  if (!title || !link) continue;\n\n  if (link.startsWith('/')) {\n    link = 'https://www.scholarshipregion.com' + link;\n  }\n\n  if (!link.startsWith('https://www.scholarshipregion.com/')) continue;\n  if (BLOCKED_PATTERNS.some(p => link.includes(p))) continue;\n  if (seen.has(link)) continue;\n  seen.add(link);\n\n  results.push({\n    json: {\n      Programme: title,\n      Link: link,\n      Status: null\n    }\n  });\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [0, 300],
+      "id": "n7-code-build-list",
+      "name": "Build & Validate Link List"
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [200, 300],
+      "id": "n8-loop",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.Link }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [420, 220],
+      "id": "n9-http-detail",
+      "name": "Fetch Detail Page",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1500,
+      "continueOnFail": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c2",
+              "leftValue": "={{ $json.error !== undefined && $json.error !== null }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [620, 220],
+      "id": "n10-if-detail-failed",
+      "name": "Detail Fetch Failed?"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1",
+              "name": "Programme",
+              "type": "string",
+              "value": "={{ $('Loop Over Items').item.json.Programme }}"
+            },
+            {
+              "id": "d2",
+              "name": "Link",
+              "type": "string",
+              "value": "={{ $('Loop Over Items').item.json.Link }}"
+            },
+            {
+              "id": "d3",
+              "name": "Status",
+              "type": "string",
+              "value": "Link Broken - Skipped"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [820, 400],
+      "id": "n11-mark-unreachable",
+      "name": "Mark Unreachable"
+    },
+    {
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "text",
+              "cssSelector": "body",
+              "returnValue": "text",
+              "returnArray": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [820, 220],
+      "id": "n12-html-detail",
+      "name": "Extract Detail Content"
+    },
+    {
+      "parameters": {
+        "jsCode": "const programmeLink = {\n  Programme: $('Loop Over Items').item.json.Programme,\n  Link: $('Loop Over Items').item.json.Link\n};\n\nconst fullRaw = ($json.text || '').replace(/\\s+/g, ' ');\n\n// Trim away the repeated nav/header/sidebar/footer cruft so we only keep\n// the actual article window. This cuts token volume massively AND fixes\n// label matching (without this, 'Category' matches the nav menu first,\n// not the real Summary line).\nconst startMatch = fullRaw.search(/\\bSUMMARY\\b/i);\nconst endMatch = fullRaw.search(/SCHOLARSHIP REMINDER|MORE SCHOLARSHIPS ABROAD|MORE OPPORTUNITIES|FOLLOW US\\b/i);\n\nlet raw = fullRaw;\nif (startMatch >= 0) {\n  const introStart = Math.max(0, startMatch - 1500); // keep intro paragraphs before Summary\n  raw = fullRaw.slice(introStart);\n  if (endMatch > startMatch) {\n    raw = raw.slice(0, endMatch - introStart);\n  }\n}\n\n// Hard safety cap regardless of whether the markers matched, protects\n// against any page that doesn't follow the usual layout\nif (raw.length > 6000) {\n  raw = raw.slice(0, 6000);\n}\n\nfunction grab(label, stopLabels) {\n  const stopPattern = stopLabels.join('|');\n  const re = new RegExp(label + '\\\\s*:?\\\\s*(.*?)(?=\\\\s(?:' + stopPattern + ')\\\\s*:|$)', 'i');\n  const m = raw.match(re);\n  return m ? m[1].trim() : null;\n}\n\nconst labels = ['Host', 'Study Abroad', 'Category', 'Eligible Countries', 'Reward', 'Deadline', 'Scholarship Alerts'];\n\nconst Host = grab('Host', labels.filter(l => l !== 'Host'));\nconst Category = grab('Category', labels.filter(l => l !== 'Category'));\nconst EligibleCountries = grab('Eligible Countries', labels.filter(l => l !== 'Eligible Countries'));\nconst Reward = grab('Reward', labels.filter(l => l !== 'Reward'));\nconst Deadline = grab('Deadline', labels.filter(l => l !== 'Deadline'));\n\nreturn [{\n  json: {\n    ...programmeLink,\n    Host,\n    Category,\n    'Funding Type': Reward,\n    Deadline,\n    'Eligibility Notes Raw': EligibleCountries,\n    pageText: $json.text || ''\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1020, 220],
+      "id": "n13-code-parse-summary",
+      "name": "Parse Summary Fields (Regex)"
+    },
+    {
+      "parameters": {
+        "jsCode": "const EXCLUDED_PATTERNS = [\n  /south african?\\s*(citizens?|residents?|nationals?)\\s*only/i,\n  /kenyan?\\s*(citizens?|residents?|nationals?)\\s*only/i,\n  /ghanaian?\\s*(citizens?|residents?|nationals?)\\s*only/i,\n  /open only to\\s+(south africans?|kenyans?|ghanaians?)/i,\n  /must be a (south african|kenyan|ghanaian)\\s*(citizen|national|resident)/i\n  // Add more exclusion patterns here as you find restricted scholarships\n];\n\nconst item = $input.first().json;\nconst checkText = `${item['Eligibility Notes Raw'] || ''} ${item.pageText || ''}`;\n\nconst isExcluded = EXCLUDED_PATTERNS.some(p => p.test(checkText));\nconst mentionsNigeriaOrAll = /nigeria|all countries|all nationalities/i.test(checkText);\n\nreturn [{\n  json: {\n    ...item,\n    eligible: !(isExcluded && !mentionsNigeriaOrAll)\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1220, 220],
+      "id": "n14-code-eligibility",
+      "name": "Check Eligibility Exclusions"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c3",
+              "leftValue": "={{ $json.eligible }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [1420, 220],
+      "id": "n15-if-eligible",
+      "name": "Still Eligible?"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e1",
+              "name": "Status",
+              "type": "string",
+              "value": "Skipped - Not Eligible (Country Restricted)"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1420, 420],
+      "id": "n16-mark-not-eligible",
+      "name": "Mark Not Eligible"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "GPT-4O"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a precise scholarship data extractor. You already have Programme, Link, Host, Category, Funding Type, Deadline, and raw eligibility text filled in. Your only job is to fill in University, Country, Field, Degree Level, Eligibility Notes (a short human-readable summary), and Documents Required, using only what is explicitly present in the page text. Never invent data. If something is not stated, use null. Keep all existing non-null values unchanged. Return valid JSON only, no markdown, no explanation."
+            },
+            {
+              "content": "=Existing data:\n{{ JSON.stringify({ Programme: $json.Programme, Link: $json.Link, Host: $json.Host, Category: $json.Category, 'Funding Type': $json['Funding Type'], Deadline: $json.Deadline }) }}\n\nPage text:\n{{ $json.pageText }}\n\nReturn a single JSON object with exactly these fields: Programme, University, Country, Field, Funding Type, Degree Level, Eligibility Notes, Documents Required, Deadline, Status, Date Applied, Referees Contacted, Priority, Link. Status, Date Applied, Referees Contacted, Priority must always be null (filled later by the user)."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [1620, 220],
+      "id": "n17-ai-fill",
+      "name": "Fill Remaining Fields",
+      "credentials": {
+        "openAiApi": {
+          "id": "OrGtwNTi2P3rHE9e",
+          "name": "YouTube"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const fallback = $input.first().json;\n\nconst rawText = fallback.output?.[0]?.content?.[0]?.text\n             || fallback.content?.[0]?.text\n             || fallback.text\n             || '';\n\nconst cleaned = String(rawText)\n  .trim()\n  .replace(/^```(?:json)?\\s*/i, '')\n  .replace(/```\\s*$/i, '')\n  .trim();\n\nlet parsed;\ntry {\n  parsed = JSON.parse(cleaned);\n} catch (e) {\n  return [{\n    json: {\n      Programme: fallback.Programme,\n      Link: fallback.Link,\n      University: null,\n      Country: null,\n      Field: null,\n      'Funding Type': fallback['Funding Type'] || null,\n      'Degree Level': null,\n      'Eligibility Notes': fallback['Eligibility Notes Raw'] || null,\n      'Documents Required': null,\n      Deadline: fallback.Deadline || null,\n      Status: 'Needs Manual Review - AI parse failed',\n      'Date Applied': null,\n      'Referees Contacted': null,\n      Priority: null\n    }\n  }];\n}\n\nparsed.Status = parsed.Status || 'New';\nreturn [{ json: parsed }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1820, 220],
+      "id": "n18-code-clean-ai",
+      "name": "Clean AI Output & Merge"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [2020, 220],
+      "id": "n19-wait",
+      "name": "Wait",
+      "webhookId": "a1b2c3d4-wait-scholarship-tracker-v2"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1kcvjyGnvpDDgvnTSDPb8uyd_cW8vm5J1JH6fyxjiRqA",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [200, -40],
+      "id": "n20-sheets-append",
+      "name": "Append to Tracker (add your credential)"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking 'Execute workflow'": {
+      "main": [[{ "node": "Config", "type": "main", "index": 0 }]]
+    },
+    "Config": {
+      "main": [[{ "node": "Fetch Listing Page", "type": "main", "index": 0 }]]
+    },
+    "Fetch Listing Page": {
+      "main": [[{ "node": "Listing Fetch Failed?", "type": "main", "index": 0 }]]
+    },
+    "Listing Fetch Failed?": {
+      "main": [
+        [{ "node": "Log Listing Error (stop here)", "type": "main", "index": 0 }],
+        [{ "node": "Extract Titles & Links", "type": "main", "index": 0 }]
+      ]
+    },
+    "Extract Titles & Links": {
+      "main": [[{ "node": "Build & Validate Link List", "type": "main", "index": 0 }]]
+    },
+    "Build & Validate Link List": {
+      "main": [[{ "node": "Loop Over Items", "type": "main", "index": 0 }]]
+    },
+    "Loop Over Items": {
+      "main": [
+        [{ "node": "Append to Tracker (add your credential)", "type": "main", "index": 0 }],
+        [{ "node": "Fetch Detail Page", "type": "main", "index": 0 }]
+      ]
+    },
+    "Fetch Detail Page": {
+      "main": [[{ "node": "Detail Fetch Failed?", "type": "main", "index": 0 }]]
+    },
+    "Detail Fetch Failed?": {
+      "main": [
+        [{ "node": "Mark Unreachable", "type": "main", "index": 0 }],
+        [{ "node": "Extract Detail Content", "type": "main", "index": 0 }]
+      ]
+    },
+    "Mark Unreachable": {
+      "main": [[{ "node": "Loop Over Items", "type": "main", "index": 0 }]]
+    },
+    "Extract Detail Content": {
+      "main": [[{ "node": "Parse Summary Fields (Regex)", "type": "main", "index": 0 }]]
+    },
+    "Parse Summary Fields (Regex)": {
+      "main": [[{ "node": "Check Eligibility Exclusions", "type": "main", "index": 0 }]]
+    },
+    "Check Eligibility Exclusions": {
+      "main": [[{ "node": "Still Eligible?", "type": "main", "index": 0 }]]
+    },
+    "Still Eligible?": {
+      "main": [
+        [{ "node": "Fill Remaining Fields", "type": "main", "index": 0 }],
+        [{ "node": "Mark Not Eligible", "type": "main", "index": 0 }]
+      ]
+    },
+    "Mark Not Eligible": {
+      "main": [[{ "node": "Loop Over Items", "type": "main", "index": 0 }]]
+    },
+    "Fill Remaining Fields": {
+      "main": [[{ "node": "Clean AI Output & Merge", "type": "main", "index": 0 }]]
+    },
+    "Clean AI Output & Merge": {
+      "main": [[{ "node": "Wait", "type": "main", "index": 0 }]]
+    },
+    "Wait": {
+      "main": [[{ "node": "Loop Over Items", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    { "name": "n8n" },
+    { "name": "scholarship-tracker" }
+  ]
+}
