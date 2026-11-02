@@ -1,10 +1,29 @@
-That went well, i manually added the values in the sheet node, using the $json codes
+it has to filter undergraduate program too
 
-Now i have observations, the Status tab in the sheet actually has a drop down menu (Not Started, Researching, Documents in Progress, Submitted, Interview Stage, Accepted, Rejected)...so appending "New" shows invalid
+and also filter things like this; they are just random posts not scholarships
+```
+Young Lady won Erasmus Mundus Scholarship to study in two Europe Universities, here is how...
+Meet Richard Chukwurah, ABUAD’s overall best student who earned 5.00/5.00CGPA in Computer Engineering
+Meet Olusegun Francis, UNILORIN’s overall best student who earned 5.00/5.00CGPA in Mathematics
+Meet Akosua Sarpong, who outperformed 1568 Students to emerge as the overall best Law student
+How Enoch Akinleye graduated as UNILORIN’s best student with 4.96/5.00 CGPA and secured 9 PhD offers abroad
+Google Free Gemini Pro For African Students | How To Apply
 
-priority also has a dropdown menu (High, Medium, Loow)
 
-I want the Link formatted as an hyperlink instead of just the raw link taking up space in the sheet tab
+The filtering system has to be more efficient and also, you'd see how grok had to make sure more accurate data reached the AI model (not large volumes) not preserve tokens and ensure delivery speed
 
-if you cant handle it from here, let me know and tell me how to do it manually
-When, done, commit and push
+
+Also, create a md file such as changelog.md so that every agent that works on it will be able to update their changes there
+Also an improvements.md that will hold improvements to be made such as;
+Ideas for the next improvements:
+
+- Add a scheduled deadline check that emails you scholarships due soon; optionally create calendar events.
+- Read existing rows before appending and deduplicate by URL, then by normalized scholarship name and university.
+- Normalize deadlines as dates, add a “Days Left” column, and highlight approaching or past deadlines.
+- Freeze the header, enable filters, wrap long notes, and apply alternating row colors for easier scanning.
+
+
+You can as well implement the ones you can do, and if you cant (if it needs access, just leave it for grok or claude)
+Create a readme based on the project (read claude_history.pdf)
+
+commit and push the repo when all is completed

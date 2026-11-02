@@ -5,7 +5,7 @@ try {
   prev = $('Still Eligible?').item.json || {};
 } catch (e) {
   try {
-    prev = $('Loop Over Items').item.json || {};
+    prev = $('Loop Over Items1').item.json || {};
   } catch (e2) {
     prev = {};
   }
@@ -98,7 +98,7 @@ let parsed;
 try {
   parsed = JSON.parse(cleaned);
 } catch (e) {
-  return [{ json: fallback('Needs Manual Review - AI parse failed') }];
+  return [{ json: fallback('Not Started') }];
 }
 
 if (Array.isArray(parsed)) parsed = parsed[0] || {};
@@ -121,10 +121,11 @@ parsed['Degree Level'] = extractDegreeLevel(
 parsed['Eligibility Notes'] = tidy(parsed['Eligibility Notes']);
 parsed['Documents Required'] = parsed['Documents Required'] == null ? null : tidy(parsed['Documents Required']);
 parsed.Deadline = tidy(parsed.Deadline || prev.Deadline);
-parsed.Status = parsed.Status || 'New';
+const allowedStatuses = ['Not Started', 'Researching', 'Documents in Progress', 'Submitted', 'Interview Stage', 'Accepted', 'Rejected'];
+parsed.Status = allowedStatuses.includes(parsed.Status) ? parsed.Status : 'Not Started';
 parsed.Link = parsed.Link || prev.Link || null;
 parsed['Date Applied'] = parsed['Date Applied'] ?? null;
 parsed['Referees Contacted'] = parsed['Referees Contacted'] ?? null;
-parsed.Priority = parsed.Priority ?? null;
+parsed.Priority = ['High', 'Medium', 'Low'].includes(parsed.Priority) ? parsed.Priority : null;
 
 return [{ json: parsed }];
