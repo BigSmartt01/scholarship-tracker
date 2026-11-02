@@ -6,11 +6,204 @@
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        4384,
-        3168
+        4432,
+        4160
       ],
       "id": "24443723-44a9-4556-827c-567d6a1101ce",
       "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1kcvjyGnvpDDgvnTSDPb8uyd_cW8vm5J1JH6fyxjiRqA",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1kcvjyGnvpDDgvnTSDPb8uyd_cW8vm5J1JH6fyxjiRqA/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Programme": "={{ $json.Programme }}",
+            "University": "={{ $json.University }}",
+            "Country": "={{ $json.Country }}",
+            "Field": "={{ $json.Field }}",
+            "Funding Type": "={{ $json[\"Funding Type\"] }}",
+            "Benefits": "={{ $json.Benefits }}",
+            "Degree Level": "={{ $json['Degree Level']}}",
+            "Documents Required": "={{ $json[\"Documents Required\"] }}",
+            "Eligibility Notes": "={{ $json[\"Eligibility Notes\"] }}",
+            "Deadline": "={{ $json.Deadline }}",
+            "Status": "={{ $json.Status }}",
+            "Date Applied": "={{ $json[\"Date Applied\"] }}",
+            "Referees Contacted": "={{ $json[\"Referees Contacted\"] }}",
+            "Priority": "={{ $json.Priority }}",
+            "Link": "={{ $json.Link }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Programme",
+              "displayName": "Programme",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "University",
+              "displayName": "University",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Country",
+              "displayName": "Country",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Field",
+              "displayName": "Field",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Funding Type",
+              "displayName": "Funding Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Benefits",
+              "displayName": "Benefits",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Degree Level",
+              "displayName": "Degree Level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Eligibility Notes",
+              "displayName": "Eligibility Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Documents Required",
+              "displayName": "Documents Required",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Deadline",
+              "displayName": "Deadline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Date Applied",
+              "displayName": "Date Applied",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Referees Contacted",
+              "displayName": "Referees Contacted",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Priority",
+              "displayName": "Priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Link",
+              "displayName": "Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        7568,
+        4064
+      ],
+      "id": "6ee1ac56-9889-4f8d-b70c-08f4356d5db9",
+      "name": "Append to Tracker",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "4Ief3qBET4FmcAo9",
+          "name": "ayosmart Sheet"
+        }
+      },
+      "notes": "Attach your Google Sheets OAuth credential in n8n. Sheet columns should match the cleaned fields (Programme, University, Country, Field, Funding Type, Benefits, Degree Level, Eligibility Notes, Documents Required, Deadline, Status, Date Applied, Referees Contacted, Priority, Link)."
     },
     {
       "parameters": {
@@ -35,11 +228,11 @@
       "type": "@n8n/n8n-nodes-langchain.anthropic",
       "typeVersion": 1,
       "position": [
-        6960,
-        3072
+        7040,
+        4064
       ],
-      "id": "3153f4d3-7112-4a1b-852b-923b1ed95a95",
-      "name": "Message a model2",
+      "id": "503d418a-c5fb-4245-a44f-20a3cb117679",
+      "name": "Message a model",
       "credentials": {
         "anthropicApi": {
           "id": "wagGoxAAxMzSHxoA",
@@ -54,22 +247,22 @@
       "type": "n8n-nodes-base.splitInBatches",
       "typeVersion": 3,
       "position": [
-        5568,
-        3168
+        5648,
+        4160
       ],
-      "id": "6befcc48-1560-4d06-a1b0-edb0b65951ed",
-      "name": "Loop Over Items"
+      "id": "cc814298-d59e-48e4-b791-8f170e8bcba0",
+      "name": "Loop Over Items1"
     },
     {
       "parameters": {},
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
-        7312,
-        3312
+        7392,
+        4304
       ],
-      "id": "4dfb4b61-7b57-4bf2-8872-f2f8d7d8886b",
-      "name": "Wait",
+      "id": "86f549da-8e97-45ae-a20f-fad0427afe44",
+      "name": "Wait1",
       "webhookId": "a1b2c3d4-wait-scholarship-tracker-v3"
     },
     {
@@ -89,11 +282,11 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        4560,
-        3168
+        4640,
+        4160
       ],
-      "id": "f4c6a3f4-a0fd-4efc-91f7-21bff0e4cda5",
-      "name": "Config1"
+      "id": "9d0fad74-2f6d-4e90-966a-4b3727caa7c5",
+      "name": "Config"
     },
     {
       "parameters": {
@@ -105,11 +298,11 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        4768,
-        3168
+        4848,
+        4160
       ],
-      "id": "16796218-99b6-4127-ad69-e3a6fd16f9d9",
-      "name": "Fetch Listing Page1",
+      "id": "4faa8292-0560-4ee4-be21-d598655d171a",
+      "name": "Fetch Listing Page",
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
@@ -144,11 +337,11 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        4960,
-        3168
+        5040,
+        4160
       ],
-      "id": "3bf9f37c-8de8-4032-ae61-8e88880ba0c8",
-      "name": "Listing Fetch Failed?1"
+      "id": "d2a6a0c1-68c0-4ea8-a99d-6a4e9d8f7b06",
+      "name": "Listing Fetch Failed?"
     },
     {
       "parameters": {
@@ -173,11 +366,11 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        5168,
-        2976
+        5248,
+        3968
       ],
-      "id": "b6ebd142-fceb-4965-b211-5908b3f7ddba",
-      "name": "Log Listing Error (stop here)1"
+      "id": "5fe47ff7-4f22-4ec3-be58-40d9bd3426c2",
+      "name": "Log Listing Error (stop here)"
     },
     {
       "parameters": {
@@ -203,11 +396,11 @@
       "type": "n8n-nodes-base.html",
       "typeVersion": 1.2,
       "position": [
-        5168,
-        3168
+        5248,
+        4160
       ],
-      "id": "d7a4ef84-3181-4789-b6f4-c50d58560cd4",
-      "name": "Extract Titles & Links1"
+      "id": "ad79d0dc-ee62-4f5d-9a82-ec98d2ec8e7b",
+      "name": "Extract Titles & Links"
     },
     {
       "parameters": {
@@ -216,11 +409,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5360,
-        3168
+        5440,
+        4160
       ],
-      "id": "243eb8bb-d677-4ef6-a407-f4b77ecc9119",
-      "name": "Build & Validate Link List1"
+      "id": "d58de83d-5b44-4141-b3f7-f3476397008f",
+      "name": "Build & Validate Link List"
     },
     {
       "parameters": {
@@ -232,11 +425,11 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        5760,
-        3088
+        5840,
+        4080
       ],
-      "id": "8d38a64b-64d4-4a62-aebd-f04fc07073c0",
-      "name": "Fetch Detail Page1",
+      "id": "d460d901-4081-4893-b92e-4f8b6ebea4cd",
+      "name": "Fetch Detail Page",
       "retryOnFail": true,
       "maxTries": 2,
       "waitBetweenTries": 1500,
@@ -271,11 +464,11 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        5968,
-        3088
+        6048,
+        4080
       ],
-      "id": "f0e2536b-dae7-4e04-9bb7-026352fbacfe",
-      "name": "Detail Fetch Failed?1"
+      "id": "0b96131b-2284-4fd9-b115-2136c4e728c4",
+      "name": "Detail Fetch Failed?"
     },
     {
       "parameters": {
@@ -285,13 +478,13 @@
               "id": "d1",
               "name": "Programme",
               "type": "string",
-              "value": "={{ $('Loop Over Items').item.json.Programme }}"
+              "value": "={{ $('Loop Over Items1').item.json.Programme }}"
             },
             {
               "id": "d2",
               "name": "Link",
               "type": "string",
-              "value": "={{ $('Loop Over Items').item.json.Link }}"
+              "value": "={{ $('Loop Over Items1').item.json.Link }}"
             },
             {
               "id": "d3",
@@ -306,11 +499,11 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        6160,
-        2880
+        6320,
+        3888
       ],
-      "id": "baf8c391-0072-4af2-ba1d-4e0e6ab6c261",
-      "name": "Mark Unreachable1"
+      "id": "dbea90f4-be89-47d6-83e2-5ea5dcbbc209",
+      "name": "Mark Unreachable"
     },
     {
       "parameters": {
@@ -328,24 +521,24 @@
       "type": "n8n-nodes-base.html",
       "typeVersion": 1.2,
       "position": [
-        6160,
-        3088
+        6240,
+        4080
       ],
-      "id": "e17a288b-4d53-4a59-8308-3b1c9aa38902",
-      "name": "Extract Detail Content1"
+      "id": "4e3dac23-839f-427f-a722-989b93af4f8b",
+      "name": "Extract Detail Content"
     },
     {
       "parameters": {
-        "jsCode": "const programmeLink = {\n  Programme: $('Loop Over Items').item.json.Programme,\n  Link: $('Loop Over Items').item.json.Link\n};\n\nconst fullRaw = ($json.text || '').replace(/\\s+/g, ' ');\n\nconst startMatch = fullRaw.search(/\\bSUMMARY\\b/i);\nconst endMatch = fullRaw.search(/SCHOLARSHIP REMINDER|MORE SCHOLARSHIPS ABROAD|MORE OPPORTUNITIES|FOLLOW US\\b/i);\n\nlet raw = fullRaw;\nif (startMatch >= 0) {\n  const introStart = Math.max(0, startMatch - 1200);\n  raw = fullRaw.slice(introStart);\n  if (endMatch > startMatch) {\n    raw = raw.slice(0, endMatch - introStart);\n  }\n}\nif (raw.length > 4500) raw = raw.slice(0, 4500);\n\nfunction grab(label, stopLabels) {\n  const stopPattern = stopLabels.join('|');\n  const re = new RegExp(label + '\\\\s*:?\\\\s*(.*?)(?=\\\\s(?:' + stopPattern + ')\\\\s*:|$)', 'i');\n  const m = raw.match(re);\n  return m ? m[1].trim() : null;\n}\n\nconst labels = ['Host', 'Study Abroad', 'Category', 'Eligible Countries', 'Reward', 'Deadline', 'Scholarship Alerts'];\n\nconst Host = grab('Host', labels.filter(l => l !== 'Host'));\nconst Category = grab('Category', labels.filter(l => l !== 'Category'));\nconst EligibleCountries = grab('Eligible Countries', labels.filter(l => l !== 'Eligible Countries'));\nconst Reward = grab('Reward', labels.filter(l => l !== 'Reward'));\nconst Deadline = grab('Deadline', labels.filter(l => l !== 'Deadline'));\n\n// Extra regex for fields that are usually clear\nconst uniMatch = raw.match(/(?:at|from)\\s+([A-Z][A-Za-z\\s&]+(?:University|Institute|College|School))/i);\nconst degreeMatch = raw.match(/\\b(Master['’]?s|PhD|Doctoral|Graduate|Bachelor['’]?s|Undergraduate)\\b/i);\nconst docsSection = raw.match(/Required Documents[\\s\\S]{0,800}/i);\n\nreturn [{\n  json: {\n    ...programmeLink,\n    Host,\n    Category,\n    'Funding Type': Reward,\n    Deadline,\n    'Eligibility Notes Raw': EligibleCountries,\n    UniversityGuess: uniMatch ? uniMatch[1].trim() : null,\n    DegreeLevelGuess: degreeMatch ? degreeMatch[1] : null,\n    DocumentsSnippet: docsSection ? docsSection[0].slice(0, 600) : null,\n    pageExcerpt: raw.slice(0, 1800)  // short excerpt only for AI\n  }\n}];"
+        "jsCode": "const programmeLink = {\n  Programme: $('Loop Over Items1').item.json.Programme,\n  Link: $('Loop Over Items1').item.json.Link\n};\n\nconst fullRaw = ($json.text || '').replace(/\\s+/g, ' ');\n\nconst startMatch = fullRaw.search(/\\bSUMMARY\\b/i);\nconst endMatch = fullRaw.search(/SCHOLARSHIP REMINDER|MORE SCHOLARSHIPS ABROAD|MORE OPPORTUNITIES|FOLLOW US\\b/i);\n\nlet raw = fullRaw;\nif (startMatch >= 0) {\n  const introStart = Math.max(0, startMatch - 1200);\n  raw = fullRaw.slice(introStart);\n  if (endMatch > startMatch) {\n    raw = raw.slice(0, endMatch - introStart);\n  }\n}\nif (raw.length > 4500) raw = raw.slice(0, 4500);\n\nfunction grab(label, stopLabels) {\n  const stopPattern = stopLabels.join('|');\n  const re = new RegExp(label + '\\\\s*:?\\\\s*(.*?)(?=\\\\s(?:' + stopPattern + ')\\\\s*:|$)', 'i');\n  const m = raw.match(re);\n  return m ? m[1].trim() : null;\n}\n\nconst labels = ['Host', 'Study Abroad', 'Category', 'Eligible Countries', 'Reward', 'Deadline', 'Scholarship Alerts'];\n\nconst Host = grab('Host', labels.filter(l => l !== 'Host'));\nconst Category = grab('Category', labels.filter(l => l !== 'Category'));\nconst EligibleCountries = grab('Eligible Countries', labels.filter(l => l !== 'Eligible Countries'));\nconst Reward = grab('Reward', labels.filter(l => l !== 'Reward'));\nconst Deadline = grab('Deadline', labels.filter(l => l !== 'Deadline'));\n\n// Extra regex for fields that are usually clear\nconst uniMatch = raw.match(/(?:at|from)\\s+([A-Z][A-Za-z\\s&]+(?:University|Institute|College|School))/i);\nconst degreeMatch = raw.match(/\\b(Master['’]?s|PhD|Doctoral|Graduate|Bachelor['’]?s|Undergraduate)\\b/i);\nconst docsSection = raw.match(/Required Documents[\\s\\S]{0,800}/i);\n\nreturn [{\n  json: {\n    ...programmeLink,\n    Host,\n    Category,\n    'Funding Type': Reward,\n    Deadline,\n    'Eligibility Notes Raw': EligibleCountries,\n    UniversityGuess: uniMatch ? uniMatch[1].trim() : null,\n    DegreeLevelGuess: degreeMatch ? degreeMatch[1] : null,\n    DocumentsSnippet: docsSection ? docsSection[0].slice(0, 600) : null,\n    pageExcerpt: raw.slice(0, 1800)  // short excerpt only for AI\n  }\n}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6368,
-        3088
+        6448,
+        4080
       ],
-      "id": "6a7344c1-5990-4cd5-a1a1-c6d58ce885a5",
-      "name": "Parse Summary Fields (Regex)1"
+      "id": "8e042aae-cae4-4c63-8d8c-8a1e26a4f431",
+      "name": "Parse Summary Fields (Regex)"
     },
     {
       "parameters": {
@@ -354,11 +547,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6560,
-        3088
+        6640,
+        4080
       ],
-      "id": "156ac4f9-23c4-463a-893a-ce9fae04a187",
-      "name": "Check Eligibility Exclusions1"
+      "id": "faae67ef-2769-488f-ae5b-d386a95a0309",
+      "name": "Check Eligibility Exclusions"
     },
     {
       "parameters": {
@@ -388,11 +581,11 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        6768,
-        3088
+        6848,
+        4080
       ],
-      "id": "d59b16d4-0aa5-41c1-a725-39b1079355ca",
-      "name": "Still Eligible?1"
+      "id": "8a328d1a-43f0-4e08-9b9f-1e4ddfda9516",
+      "name": "Still Eligible?"
     },
     {
       "parameters": {
@@ -412,54 +605,24 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        6768,
-        3312
+        6848,
+        4304
       ],
-      "id": "96674357-6809-4837-be26-5642777f7263",
-      "name": "Mark Not Eligible1"
+      "id": "7ad8def0-d4a6-4ae2-94fb-71a3d406545b",
+      "name": "Mark Not Eligible"
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\n\nlet prev = {};\ntry {\n  prev = $('Still Eligible1?').item.json || {};\n} catch (e) {\n  try {\n    prev = $('Loop Over Items').item.json || {};\n  } catch (e2) {\n    prev = {};\n  }\n}\n\nfunction extractText(src) {\n  const blocks = src.content || src.output?.[0]?.content || src.message?.content || [];\n  if (Array.isArray(blocks)) {\n    const textBlock =\n      blocks.find((b) => b && b.type === 'text' && b.text) ||\n      blocks.find((b) => b && typeof b.text === 'string');\n    if (textBlock?.text) return textBlock.text;\n  }\n  if (typeof src.content === 'string') return src.content;\n  return src.text || src.response || src.output || '';\n}\n\nfunction tidy(value) {\n  if (value == null) return null;\n  const s = String(value)\n    .replace(/\\u00a0/g, ' ')\n    .replace(/\\s+/g, ' ')\n    .replace(/\\s*\\*+\\s*$/g, '')\n    .replace(/\\s*\\[[^\\]]*\\]/g, '')\n    .trim();\n  return s || null;\n}\n\nfunction shortFundingType(value) {\n  const s = tidy(value);\n  if (!s) return null;\n  const lower = s.toLowerCase();\n  if (/full scholarship|fully funded/.test(lower)) return 'Full Scholarship';\n  if (/tuition waiver/.test(lower)) return 'Tuition Waiver';\n  if (/partial/.test(lower)) return 'Partial Scholarship';\n  const first = s.split('|')[0].trim();\n  return first || s;\n}\n\nfunction extractCountry(country, host) {\n  const fromCountry = tidy(country);\n  if (fromCountry && !/https?:|category|host country/i.test(fromCountry) && fromCountry.length < 60) {\n    return fromCountry.split(',')[0].trim();\n  }\n  const hostText = String(host || '');\n  const m = hostText.match(/Host Country:\\s*([^\\[\\*]+)/i);\n  if (m) return tidy(m[1].split(',')[0]);\n  return fromCountry;\n}\n\nfunction extractDegreeLevel(degree, category) {\n  const source = `${degree || ''} ${category || ''}`;\n  const levels = [];\n  if (/undergraduate/i.test(source)) levels.push('Undergraduate');\n  if (/postgraduate/i.test(source)) levels.push('Postgraduate');\n  if (/masters?/i.test(source)) levels.push('Masters');\n  if (/phd|doctoral/i.test(source)) levels.push('PhD');\n  if (levels.length) return [...new Set(levels)].join(', ');\n  return tidy(degree);\n}\n\nconst rawText = extractText(item);\nconst cleaned = String(rawText)\n  .trim()\n  .replace(/^```(?:json)?\\s*/i, '')\n  .replace(/```\\s*$/i, '')\n  .trim();\n\nfunction fallback(status) {\n  return {\n    Programme: tidy(prev.Programme || item.Programme),\n    Link: prev.Link || item.Link || null,\n    University: tidy(prev.UniversityGuess),\n    Country: extractCountry(null, prev.Host),\n    Field: null,\n    'Funding Type': shortFundingType(prev['Funding Type']),\n    Benefits: null,\n    'Degree Level': extractDegreeLevel(prev.DegreeLevelGuess, prev.Category),\n    'Eligibility Notes': tidy(prev['Eligibility Notes Raw']),\n    'Documents Required': null,\n    Deadline: tidy(prev.Deadline),\n    Status: status,\n    'Date Applied': null,\n    'Referees Contacted': null,\n    Priority: null,\n  };\n}\n\nlet parsed;\ntry {\n  parsed = JSON.parse(cleaned);\n} catch (e) {\n  return [{ json: fallback('Needs Manual Review - AI parse failed') }];\n}\n\nif (Array.isArray(parsed)) parsed = parsed[0] || {};\n\nif (!parsed.University && prev.UniversityGuess) parsed.University = prev.UniversityGuess;\nif (!parsed['Degree Level'] && prev.DegreeLevelGuess) parsed['Degree Level'] = prev.DegreeLevelGuess;\nif (!parsed.Country && prev.Host) parsed.Country = prev.Host;\nif (parsed.Benefits === undefined) parsed.Benefits = null;\n\nparsed.Programme = tidy(parsed.Programme || prev.Programme);\nparsed.University = tidy(parsed.University);\nparsed.Country = extractCountry(parsed.Country, prev.Host);\nparsed.Field = parsed.Field == null ? null : tidy(parsed.Field);\nparsed['Funding Type'] = shortFundingType(parsed['Funding Type'] || prev['Funding Type']);\nparsed.Benefits = tidy(parsed.Benefits);\nparsed['Degree Level'] = extractDegreeLevel(\n  parsed['Degree Level'] || prev.DegreeLevelGuess,\n  prev.Category\n);\nparsed['Eligibility Notes'] = tidy(parsed['Eligibility Notes']);\nparsed['Documents Required'] = parsed['Documents Required'] == null ? null : tidy(parsed['Documents Required']);\nparsed.Deadline = tidy(parsed.Deadline || prev.Deadline);\nparsed.Status = parsed.Status || 'New';\nparsed.Link = parsed.Link || prev.Link || null;\nparsed['Date Applied'] = parsed['Date Applied'] ?? null;\nparsed['Referees Contacted'] = parsed['Referees Contacted'] ?? null;\nparsed.Priority = parsed.Priority ?? null;\n\nreturn [{ json: parsed }];\n"
+        "jsCode": "const item = $input.first().json;\n\nlet prev = {};\ntry {\n  prev = $('Still Eligible1?').item.json || {};\n} catch (e) {\n  try {\n    prev = $('Loop Over Items1').item.json || {};\n  } catch (e2) {\n    prev = {};\n  }\n}\n\nfunction extractText(src) {\n  const blocks = src.content || src.output?.[0]?.content || src.message?.content || [];\n  if (Array.isArray(blocks)) {\n    const textBlock =\n      blocks.find((b) => b && b.type === 'text' && b.text) ||\n      blocks.find((b) => b && typeof b.text === 'string');\n    if (textBlock?.text) return textBlock.text;\n  }\n  if (typeof src.content === 'string') return src.content;\n  return src.text || src.response || src.output || '';\n}\n\nfunction tidy(value) {\n  if (value == null) return null;\n  const s = String(value)\n    .replace(/\\u00a0/g, ' ')\n    .replace(/\\s+/g, ' ')\n    .replace(/\\s*\\*+\\s*$/g, '')\n    .replace(/\\s*\\[[^\\]]*\\]/g, '')\n    .trim();\n  return s || null;\n}\n\nfunction shortFundingType(value) {\n  const s = tidy(value);\n  if (!s) return null;\n  const lower = s.toLowerCase();\n  if (/full scholarship|fully funded/.test(lower)) return 'Full Scholarship';\n  if (/tuition waiver/.test(lower)) return 'Tuition Waiver';\n  if (/partial/.test(lower)) return 'Partial Scholarship';\n  const first = s.split('|')[0].trim();\n  return first || s;\n}\n\nfunction extractCountry(country, host) {\n  const fromCountry = tidy(country);\n  if (fromCountry && !/https?:|category|host country/i.test(fromCountry) && fromCountry.length < 60) {\n    return fromCountry.split(',')[0].trim();\n  }\n  const hostText = String(host || '');\n  const m = hostText.match(/Host Country:\\s*([^\\[\\*]+)/i);\n  if (m) return tidy(m[1].split(',')[0]);\n  return fromCountry;\n}\n\nfunction extractDegreeLevel(degree, category) {\n  const source = `${degree || ''} ${category || ''}`;\n  const levels = [];\n  if (/undergraduate/i.test(source)) levels.push('Undergraduate');\n  if (/postgraduate/i.test(source)) levels.push('Postgraduate');\n  if (/masters?/i.test(source)) levels.push('Masters');\n  if (/phd|doctoral/i.test(source)) levels.push('PhD');\n  if (levels.length) return [...new Set(levels)].join(', ');\n  return tidy(degree);\n}\n\nconst rawText = extractText(item);\nconst cleaned = String(rawText)\n  .trim()\n  .replace(/^```(?:json)?\\s*/i, '')\n  .replace(/```\\s*$/i, '')\n  .trim();\n\nfunction fallback(status) {\n  return {\n    Programme: tidy(prev.Programme || item.Programme),\n    Link: prev.Link || item.Link || null,\n    University: tidy(prev.UniversityGuess),\n    Country: extractCountry(null, prev.Host),\n    Field: null,\n    'Funding Type': shortFundingType(prev['Funding Type']),\n    Benefits: null,\n    'Degree Level': extractDegreeLevel(prev.DegreeLevelGuess, prev.Category),\n    'Eligibility Notes': tidy(prev['Eligibility Notes Raw']),\n    'Documents Required': null,\n    Deadline: tidy(prev.Deadline),\n    Status: status,\n    'Date Applied': null,\n    'Referees Contacted': null,\n    Priority: null,\n  };\n}\n\nlet parsed;\ntry {\n  parsed = JSON.parse(cleaned);\n} catch (e) {\n  return [{ json: fallback('Needs Manual Review - AI parse failed') }];\n}\n\nif (Array.isArray(parsed)) parsed = parsed[0] || {};\n\nif (!parsed.University && prev.UniversityGuess) parsed.University = prev.UniversityGuess;\nif (!parsed['Degree Level'] && prev.DegreeLevelGuess) parsed['Degree Level'] = prev.DegreeLevelGuess;\nif (!parsed.Country && prev.Host) parsed.Country = prev.Host;\nif (parsed.Benefits === undefined) parsed.Benefits = null;\n\nparsed.Programme = tidy(parsed.Programme || prev.Programme);\nparsed.University = tidy(parsed.University);\nparsed.Country = extractCountry(parsed.Country, prev.Host);\nparsed.Field = parsed.Field == null ? null : tidy(parsed.Field);\nparsed['Funding Type'] = shortFundingType(parsed['Funding Type'] || prev['Funding Type']);\nparsed.Benefits = tidy(parsed.Benefits);\nparsed['Degree Level'] = extractDegreeLevel(\n  parsed['Degree Level'] || prev.DegreeLevelGuess,\n  prev.Category\n);\nparsed['Eligibility Notes'] = tidy(parsed['Eligibility Notes']);\nparsed['Documents Required'] = parsed['Documents Required'] == null ? null : tidy(parsed['Documents Required']);\nparsed.Deadline = tidy(parsed.Deadline || prev.Deadline);\nparsed.Status = parsed.Status || 'New';\nparsed.Link = parsed.Link || prev.Link || null;\nparsed['Date Applied'] = parsed['Date Applied'] ?? null;\nparsed['Referees Contacted'] = parsed['Referees Contacted'] ?? null;\nparsed.Priority = parsed.Priority ?? null;\n\nreturn [{ json: parsed }];\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        7312,
-        3072
+        7392,
+        4064
       ],
-      "id": "2cfbb789-51dd-46a4-a449-2b16cdee438a",
-      "name": "Clean AI Output & Merge1"
-    },
-    {
-      "parameters": {
-        "operation": "append",
-        "documentId": {
-          "__rl": true,
-          "value": "1kcvjyGnvpDDgvnTSDPb8uyd_cW8vm5J1JH6fyxjiRqA",
-          "mode": "id"
-        },
-        "sheetName": {
-          "__rl": true,
-          "value": "Sheet1",
-          "mode": "list",
-          "cachedResultName": "Sheet1"
-        },
-        "columns": {
-          "mappingMode": "autoMapInputData",
-          "value": {}
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.5,
-      "position": [
-        7488,
-        3072
-      ],
-      "id": "n20-sheets-append",
-      "name": "Append to Tracker",
-      "notes": "Attach your Google Sheets OAuth credential in n8n. Sheet columns should match the cleaned fields (Programme, University, Country, Field, Funding Type, Benefits, Degree Level, Eligibility Notes, Documents Required, Deadline, Status, Date Applied, Referees Contacted, Priority, Link)."
+      "id": "e0ef6fbc-25a3-40f4-8009-26f897a8d1b5",
+      "name": "Clean AI Output & Merge"
     }
   ],
   "pinData": {},
@@ -468,216 +631,7 @@
       "main": [
         [
           {
-            "node": "Config1",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Message a model2": {
-      "main": [
-        [
-          {
-            "node": "Clean AI Output & Merge1",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Loop Over Items": {
-      "main": [
-        [],
-        [
-          {
-            "node": "Fetch Detail Page1",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Wait": {
-      "main": [
-        [
-          {
-            "node": "Loop Over Items",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Config1": {
-      "main": [
-        [
-          {
-            "node": "Fetch Listing Page1",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Fetch Listing Page1": {
-      "main": [
-        [
-          {
-            "node": "Listing Fetch Failed?1",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Listing Fetch Failed?1": {
-      "main": [
-        [
-          {
-            "node": "Log Listing Error (stop here)1",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Extract Titles & Links1",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Extract Titles & Links1": {
-      "main": [
-        [
-          {
-            "node": "Build & Validate Link List1",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Build & Validate Link List1": {
-      "main": [
-        [
-          {
-            "node": "Loop Over Items",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Fetch Detail Page1": {
-      "main": [
-        [
-          {
-            "node": "Detail Fetch Failed?1",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Detail Fetch Failed?1": {
-      "main": [
-        [
-          {
-            "node": "Mark Unreachable1",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Extract Detail Content1",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Mark Unreachable1": {
-      "main": [
-        [
-          {
-            "node": "Append to Tracker",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Extract Detail Content1": {
-      "main": [
-        [
-          {
-            "node": "Parse Summary Fields (Regex)1",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Parse Summary Fields (Regex)1": {
-      "main": [
-        [
-          {
-            "node": "Check Eligibility Exclusions1",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Check Eligibility Exclusions1": {
-      "main": [
-        [
-          {
-            "node": "Still Eligible?1",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Still Eligible?1": {
-      "main": [
-        [
-          {
-            "node": "Message a model2",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Mark Not Eligible1",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Mark Not Eligible1": {
-      "main": [
-        [
-          {
-            "node": "Append to Tracker",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Clean AI Output & Merge1": {
-      "main": [
-        [
-          {
-            "node": "Append to Tracker",
+            "node": "Config",
             "type": "main",
             "index": 0
           }
@@ -688,7 +642,216 @@
       "main": [
         [
           {
-            "node": "Wait",
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Clean AI Output & Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items1": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Fetch Detail Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Fetch Listing Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Listing Page": {
+      "main": [
+        [
+          {
+            "node": "Listing Fetch Failed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listing Fetch Failed?": {
+      "main": [
+        [
+          {
+            "node": "Log Listing Error (stop here)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract Titles & Links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Titles & Links": {
+      "main": [
+        [
+          {
+            "node": "Build & Validate Link List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build & Validate Link List": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Detail Page": {
+      "main": [
+        [
+          {
+            "node": "Detail Fetch Failed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detail Fetch Failed?": {
+      "main": [
+        [
+          {
+            "node": "Mark Unreachable",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract Detail Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Unreachable": {
+      "main": [
+        [
+          {
+            "node": "Append to Tracker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Detail Content": {
+      "main": [
+        [
+          {
+            "node": "Parse Summary Fields (Regex)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Summary Fields (Regex)": {
+      "main": [
+        [
+          {
+            "node": "Check Eligibility Exclusions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Eligibility Exclusions": {
+      "main": [
+        [
+          {
+            "node": "Still Eligible?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still Eligible?": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Not Eligible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Not Eligible": {
+      "main": [
+        [
+          {
+            "node": "Append to Tracker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean AI Output & Merge": {
+      "main": [
+        [
+          {
+            "node": "Append to Tracker",
             "type": "main",
             "index": 0
           }
@@ -702,7 +865,7 @@
     "binaryMode": "separate",
     "availableInMCP": true
   },
-  "versionId": "b5f9ec78-091d-43c9-911a-13a7d5b40ff9",
+  "versionId": "13bde1f3-6c06-4afe-9d0b-5e0dafdb8681",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "48b4433b051db717bd67c78e0fac84bc5e26aa8e759e32632b696407dc123009"

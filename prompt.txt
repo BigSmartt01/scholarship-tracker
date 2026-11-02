@@ -1,0 +1,10 @@
+That went well, i manually added the values in the sheet node, using the $json codes
+
+Now i have observations, the Status tab in the sheet actually has a drop down menu (Not Started, Researching, Documents in Progress, Submitted, Interview Stage, Accepted, Rejected)...so appending "New" shows invalid
+
+priority also has a dropdown menu (High, Medium, Loow)
+
+I want the Link formatted as an hyperlink instead of just the raw link taking up space in the sheet tab
+
+if you cant handle it from here, let me know and tell me how to do it manually
+When, done, commit and push
