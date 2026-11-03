@@ -1,4 +1,7 @@
-it has to filter out undergraduate program actually
-Only Masters programme are allowed!
+okay, the mail is well formatted, i love the visuals too
 
-commit and push the repo when all is completed
+the only issue is that, the linked application button failed, the url was "http://appy/" which was not the programme link - fix that correctly
+
+also, the mail should be sent to ayosmart129@gmail.com (fixed)
+
+then in "Read Tracker Rows", the Operation is Get Row(s), Sheet is Sheet 1

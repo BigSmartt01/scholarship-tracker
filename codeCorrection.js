@@ -1,4 +1,4 @@
-const item = $input.first().json;
+﻿const item = $input.first().json;
 
 let prev = {};
 try {
@@ -34,6 +34,13 @@ function tidy(value) {
   return s || null;
 }
 
+function hyperlink(value) {
+  const link = tidy(value);
+  if (!link) return null;
+  if (/^=HYPERLINK\(/i.test(link)) return link;
+  return `=HYPERLINK("${link.replace(/"/g, '""')}", "Apply")`;
+}
+
 function shortFundingType(value) {
   const s = tidy(value);
   if (!s) return null;
@@ -43,6 +50,28 @@ function shortFundingType(value) {
   if (/partial/.test(lower)) return 'Partial Scholarship';
   const first = s.split('|')[0].trim();
   return first || s;
+}
+
+function benefitsWithoutFundingType(value, fundingType) {
+  const benefits = tidy(value);
+  if (!benefits) return null;
+  const normalizedFunding = String(fundingType || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const fundingLabels = new Set([
+    normalizedFunding,
+    'full scholarship',
+    'fully funded',
+    'partial scholarship',
+    'partially funded',
+    'tuition waiver'
+  ].filter(Boolean));
+  const remaining = benefits
+    .split(/\s*[;|]\s*/)
+    .map((part) => part.trim())
+    .filter((part) => {
+      const normalizedPart = part.toLowerCase().replace(/[.!:]+$/, '').replace(/\s+/g, ' ').trim();
+      return normalizedPart && !fundingLabels.has(normalizedPart);
+    });
+  return remaining.length ? remaining.join('; ') : null;
 }
 
 function extractCountry(country, host) {
@@ -77,7 +106,7 @@ const cleaned = String(rawText)
 function fallback(status) {
   return {
     Programme: tidy(prev.Programme || item.Programme),
-    Link: prev.Link || item.Link || null,
+    Link: hyperlink(prev.Link || item.Link || null),
     University: tidy(prev.UniversityGuess),
     Country: extractCountry(null, prev.Host),
     Field: null,
@@ -113,7 +142,7 @@ parsed.University = tidy(parsed.University);
 parsed.Country = extractCountry(parsed.Country, prev.Host);
 parsed.Field = parsed.Field == null ? null : tidy(parsed.Field);
 parsed['Funding Type'] = shortFundingType(parsed['Funding Type'] || prev['Funding Type']);
-parsed.Benefits = tidy(parsed.Benefits);
+parsed.Benefits = benefitsWithoutFundingType(parsed.Benefits, parsed['Funding Type']);
 parsed['Degree Level'] = extractDegreeLevel(
   parsed['Degree Level'] || prev.DegreeLevelGuess,
   prev.Category
@@ -123,9 +152,10 @@ parsed['Documents Required'] = parsed['Documents Required'] == null ? null : tid
 parsed.Deadline = tidy(parsed.Deadline || prev.Deadline);
 const allowedStatuses = ['Not Started', 'Researching', 'Documents in Progress', 'Submitted', 'Interview Stage', 'Accepted', 'Rejected'];
 parsed.Status = allowedStatuses.includes(parsed.Status) ? parsed.Status : 'Not Started';
-parsed.Link = parsed.Link || prev.Link || null;
+parsed.Link = hyperlink(parsed.Link || prev.Link || null);
 parsed['Date Applied'] = parsed['Date Applied'] ?? null;
 parsed['Referees Contacted'] = parsed['Referees Contacted'] ?? null;
 parsed.Priority = ['High', 'Medium', 'Low'].includes(parsed.Priority) ? parsed.Priority : null;
 
 return [{ json: parsed }];
+

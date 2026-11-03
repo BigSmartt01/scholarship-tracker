@@ -10,7 +10,7 @@ An n8n workflow that collects Masters-level scholarship opportunities from Schol
 4. `Build & Validate Link List` accepts likely funding opportunities, rejects undergraduate titles, obvious success stories, student profiles, and unrelated freebies, and deduplicates canonical URLs.
 5. The workflow fetches each remaining detail page and extracts the article's `SUMMARY` section, relevant scholarship fields, and a short documents excerpt.
 6. A Masters-level gate drops non-Masters records before the AI node and spreadsheet append. The eligibility check also filters a small set of country restrictions. AI fills missing fields from compact article excerpts only.
-7. The Google Sheets node appends the record. Status and Priority are constrained to the sheet's dropdown options, and the Link cell is written as a compact `Open` hyperlink.
+7. The Google Sheets node appends the record. Status and Priority are constrained to the sheet's dropdown options, and the Link cell is written as a compact `Apply` hyperlink.
 
 ## Requirements
 
@@ -40,6 +40,7 @@ The title rules are intentionally conservative. A new post format or an opportun
 ## Project files
 
 - `Scholarship Tracker.json` - importable n8n workflow export.
+- `Scholarship Deadline Reminder.json` - separate daily email and calendar reminder workflow export.
 - `codeCorrection.js` - synchronized copy of the workflow's `Clean AI Output & Merge` code for review/reference.
 - `docs/changelog.md` - dated record of workflow and documentation changes.
 - `docs/improvements.md` - completed improvements and follow-up ideas that need additional credentials or live sheet access.
@@ -48,6 +49,10 @@ The title rules are intentionally conservative. A new post format or an opportun
 
 - **Listing fetch fails:** Check that the n8n host can reach Scholarship Region and that the category paths remain live.
 - **No rows appear:** Check the `Listing Fetch Failed?`, `Detail Fetch Failed?`, and `Still Eligible?` branches in the execution view.
+
+## Deadline reminders
+
+Import `Scholarship Deadline Reminder.json` as a separate workflow. Before activating it, confirm the tracker has `Last Reminder Sent` and `Calendar Event ID` columns, select Gmail and Google Calendar credentials, and configure `SCHOLARSHIP_REMINDER_EMAIL` as the recipient address in the n8n environment. The workflow runs daily at 09:00 in the `Africa/Lagos` timezone. It sends email at 30, 14, 7, 3, and 1 days before deadlines and stores the sent date. Calendar events are maintained for every active row with a valid deadline; the saved event ID makes later runs update the existing event.
 - **AI fields are missing:** Confirm the Anthropic credential and inspect the extracted `pageExcerpt` and `DocumentsSnippet` on `Parse Summary Fields (Regex)`.
 - **Google Sheets rejects a row:** Check the spreadsheet headings and the Status/Priority validation lists against the configured mappings.
 - **A real scholarship is filtered out:** Inspect its title and adjust `OPPORTUNITY_TITLE` or `STORY_OR_NOISE` in `Build & Validate Link List`.
