@@ -778,7 +778,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const out = $input.first().json;\nconst verdict = String(out.text ?? out.content ?? out.response ?? JSON.stringify(out)).toLowerCase();\nconst isDupe = /^\\s*y(es)?\\b/.test(verdict);\nconst prev = $('Needs AI Dupe Check?').item.json;\nconsole.log(`AI Dupe Check: \"${prev.Programme}\" vs \"${prev.dupeClosestTitle}\" (similarity ${prev.dupeSimilarity}) -> ${isDupe ? 'DUPLICATE, dropped' : 'kept'}`);\nif (isDupe) return [];\nconst { needsAiDupeCheck, dupeClosestTitle, dupeSimilarity, ...rest } = prev;\nreturn [{ json: rest }];"
+        "jsCode": "const out = $input.first().json;\nconst verdict = String(out.text ?? out.content ?? out.response ?? JSON.stringify(out)).toLowerCase();\nconst isDupe = /^\\s*y(es)?\\b/.test(verdict);\nconst prev = $('Needs AI Dupe Check?').item.json;\nconsole.log(`AI Dupe Check: \"${prev.Programme}\" vs \"${prev.dupeClosestTitle}\" (similarity ${prev.dupeSimilarity}) -> ${isDupe ? 'DUPLICATE, skip fetch' : 'kept'}`);\nconst { needsAiDupeCheck, dupeClosestTitle, dupeSimilarity, ...rest } = prev;\nreturn [{ json: { ...rest, aiDupe: isDupe } }];"
       },
       "id": "874ec9f1-739a-41c6-9b9e-d10c745ac136",
       "name": "Parse Dupe Verdict",
@@ -786,6 +786,39 @@
       "typeVersion": 2,
       "position": [
         6560,
+        5056
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ai-dupe-condition",
+              "leftValue": "={{ $json.aiDupe }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b7e3c9d1-0000-4000-8000-01a1a4f124e1",
+      "name": "AI Says Dupe?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        6800,
         5056
       ]
     }
@@ -830,7 +863,7 @@
         [],
         [
           {
-            "node": "Fetch Detail Page",
+            "node": "Needs AI Dupe Check?",
             "type": "main",
             "index": 0
           }
@@ -1056,7 +1089,7 @@
       "main": [
         [
           {
-            "node": "Needs AI Dupe Check?",
+            "node": "Loop Over Items1",
             "type": "main",
             "index": 0
           }
@@ -1074,7 +1107,7 @@
         ],
         [
           {
-            "node": "Loop Over Items1",
+            "node": "Fetch Detail Page",
             "type": "main",
             "index": 0
           }
@@ -1096,7 +1129,25 @@
       "main": [
         [
           {
-            "node": "Loop Over Items1",
+            "node": "AI Says Dupe?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Says Dupe?": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Detail Page",
             "type": "main",
             "index": 0
           }
