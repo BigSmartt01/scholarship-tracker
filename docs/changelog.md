@@ -49,4 +49,9 @@
 - Reminder (`Prepare Reminders` + `Send Gmail Reminder`): the email button and calendar description now read the `Link URL` column first and fall back to parsing `Link`. Verified with mock rows: a row with `Link URL` set renders the button `href` as the real `https://` address; a legacy row without it still resolves via formula parsing.
 - Note: legacy rows scraped before this fix have an empty `Link URL` (the fallback covers them), and any pre-existing `Apply`-only cell still renders the guidance note instead of a broken button.
 
-When changing the workflow, add a dated entry here describing the affected nodes, the reason for the change, and any behavior or setup implications. Keep `codeCorrection.js` synchronized with `Clean AI Output & Merge` in the workflow export.
+## 2026-11-04 - Project layout cleanup
+
+- Reorganized workflow exports under `workflows/` and supporting JavaScript under `scripts/`.
+- Updated README import instructions and file references, marked deadline reminders as implemented, and added ignores for local secrets, dependencies, build output, and logs.
+
+When changing the workflow, add a dated entry here describing the affected nodes, the reason for the change, and any behavior or setup implications. Keep `scripts/codeCorrection.js` synchronized with `Clean AI Output & Merge` in `workflows/Scholarship Tracker.json`.

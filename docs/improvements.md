@@ -12,7 +12,7 @@
 
 ### Deadline reminders
 
-Add a scheduled n8n workflow that reads upcoming deadlines and emails a reminder a configurable number of days ahead. Calendar events can be optional. Use a reminder log or an idempotency key so reruns do not send duplicates. This needs connected email or calendar credentials and live workflow access.
+Completed in `workflows/Scholarship Deadline Reminder.json`: a daily workflow emails at 30, 14, 7, 3, and 1 days before the deadline, tracks the last reminder date, and creates or updates calendar events using a stored event ID. It also labels sent Gmail messages. Connect the Gmail, Google Calendar, and Google Sheets credentials and confirm the `Last Reminder` and `Event ID` columns before activation.
 
 ### Existing-row deduplication
 
