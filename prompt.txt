@@ -1,11 +1,9 @@
-Keeping the flow separately is still the best practice for now before looking for the best way to merge them - I have splitted them and updated them with the right settings for the nodes, so keep note!
+Add duplicate detection to the scraper workflow, inserted right after “Build & Validate Link List” and before “Loop Over Items” (before any detail-page fetch, to avoid wasting cost on items we’ll discard anyway):
 
-Two workflows need a coordinated fix, they share data through the Ayodele Scholarship Tracker sheet.
+Add a Google Sheets Read node pulling just the Link URL and Programme columns from the Ayodele Scholarship Tracker (one read for the whole run, not per item).
+Add a Code node implementing three checks in order: (a) exact match on Link URL → drop if found; (b) for survivors, normalize titles (strip years, “| Fully Funded”, punctuation, lowercase) and compute word-overlap similarity (Jaccard or Dice coefficient) against all existing Programme values → auto-drop if max similarity ≥ 0.85, auto-keep if max similarity < 0.5; (c) for the middle band (0.5–0.85), attach the closest-matching existing title and set a flag needsAiDupeCheck: true.
+Add an IF node on needsAiDupeCheck. False → continue straight to Loop Over Items unchanged. True → a single AI call (use the cheapest available model, this is a simple binary classification) asking whether the candidate title and the closest-matching existing title describe the same scholarship, then a Code node parsing the yes/no and dropping on “yes”.
+Both branches converge back into the existing Loop Over Items with only non-duplicate candidates surviving.
+Log how many items were dropped at each layer (exact/fuzzy/AI) to the console for visibility, and update CHANGELOG.md.
 
-Problem: the sheet’s Link column is a HYPERLINK() formula. The Sheets API returns its computed display value (“Apply”), not the URL, so the Reminder workflow’s “Read Tracker Rows” node only ever sees the word “Apply” in that field, never a real link. That’s why the email’s “View scholarship and application details” button href is broken and the calendar event description isn’t clickable.
-
-Fix — Scraper workflow: in the Clean AI Output & Merge node, before wrapping the URL into the HYPERLINK formula, also set a new field parsed['Link URL'] = linkUrl holding the raw URL as plain text. Add a “Link URL” column to the Append to Tracker node’s column mapping so it writes to a new plain-text column in the sheet (add that column to the sheet if it doesn’t exist yet). Leave the existing Link column and its HYPERLINK formula exactly as is.
-
-Fix — Reminder workflow: everywhere the email template or calendar event currently reads {{ $json.Link }} for a URL (the button’s href attribute, and the calendar event description), change it to read {{ $json['Link URL'] }} instead. Leave anything using $json.Link purely for display text (if any) unchanged.
-
-After both changes, run the scraper once to confirm new rows populate the Link URL column with real URLs, then run the Reminder workflow and paste back a sample “Read Tracker Rows” output showing a row with both Link (“Apply”) and Link URL (a real https:// address) populated, plus confirmation the email button’s actual href attribute resolves to that URL, not “Apply”. Update CHANGELOG.md with this fix.
+After building, test against the current sheet contents (which already has 20+ rows) by re-running the scraper on the same listing page and confirming zero new duplicate rows get appended, with a summary of how many were caught at each layer.

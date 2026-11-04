@@ -1,6 +1,11 @@
 # Changelog
 
-## 2026-11-02
+## 2026-11-04 - Duplicate detection before detail fetch
+
+- Inserted a three-layer duplicate screen between `Build & Validate Link List` and `Loop Over Items1`, so repeats are dropped before any detail-page fetch or AI call: `Read Existing Rows` (one Sheets read of the tracker's `Programme`, `Link`, and `Link URL` columns for the whole run) → `Detect Duplicates` (Code) → `Needs AI Dupe Check?` (IF) → `AI Dupe Check` (Haiku, cheapest model, only for the uncertain band) → `Parse Dupe Verdict` (Code). Both IF branches converge back into `Loop Over Items1` with only non-duplicates surviving.
+- Layer order in `Detect Duplicates`: (a) exact match on canonical `Link URL` (query strings, fragments, and trailing slashes stripped) → drop; (b) Dice word-overlap on normalized titles (years, `| Fully Funded`, punctuation, and single letters stripped, lowercased) against all existing `Programme` values → auto-drop at ≥ 0.85, auto-keep below 0.5; (c) the 0.5–0.85 band gets `needsAiDupeCheck: true` plus the closest existing title and similarity score. Per-layer drop counts go to the console log.
+- `Parse Dupe Verdict` accepts a leading `yes`/`y` (case-insensitive) as duplicate and drops the item, otherwise strips the dupe-check flags and passes the candidate through unchanged.
+- Tested against 10 mock existing rows and 6 candidates: 2 caught by exact URL, 1 by fuzzy title, 1 kept outright, 2 sent to AI review; `yes` verdict drops, `no` verdict keeps. Live verification (re-run scraper on the same listing page, expect zero new rows) needs your n8n + sheet access.
 
 - Added the Undergraduate Scholarships category alongside the existing Masters source.
 - Changed the listing stage to process all source pages, reject obvious profile/success-story and unrelated-freebie titles before detail-page requests, and deduplicate canonical links across categories.
