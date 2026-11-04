@@ -1,7 +1,11 @@
-okay, the mail is well formatted, i love the visuals too
+Keeping the flow separately is still the best practice for now before looking for the best way to merge them - I have splitted them and updated them with the right settings for the nodes, so keep note!
 
-the only issue is that, the linked application button failed, the url was "http://appy/" which was not the programme link - fix that correctly
+Two workflows need a coordinated fix, they share data through the Ayodele Scholarship Tracker sheet.
 
-also, the mail should be sent to ayosmart129@gmail.com (fixed)
+Problem: the sheet’s Link column is a HYPERLINK() formula. The Sheets API returns its computed display value (“Apply”), not the URL, so the Reminder workflow’s “Read Tracker Rows” node only ever sees the word “Apply” in that field, never a real link. That’s why the email’s “View scholarship and application details” button href is broken and the calendar event description isn’t clickable.
 
-then in "Read Tracker Rows", the Operation is Get Row(s), Sheet is Sheet 1
+Fix — Scraper workflow: in the Clean AI Output & Merge node, before wrapping the URL into the HYPERLINK formula, also set a new field parsed['Link URL'] = linkUrl holding the raw URL as plain text. Add a “Link URL” column to the Append to Tracker node’s column mapping so it writes to a new plain-text column in the sheet (add that column to the sheet if it doesn’t exist yet). Leave the existing Link column and its HYPERLINK formula exactly as is.
+
+Fix — Reminder workflow: everywhere the email template or calendar event currently reads {{ $json.Link }} for a URL (the button’s href attribute, and the calendar event description), change it to read {{ $json['Link URL'] }} instead. Leave anything using $json.Link purely for display text (if any) unchanged.
+
+After both changes, run the scraper once to confirm new rows populate the Link URL column with real URLs, then run the Reminder workflow and paste back a sample “Read Tracker Rows” output showing a row with both Link (“Apply”) and Link URL (a real https:// address) populated, plus confirmation the email button’s actual href attribute resolves to that URL, not “Apply”. Update CHANGELOG.md with this fix.

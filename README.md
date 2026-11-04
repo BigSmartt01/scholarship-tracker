@@ -19,7 +19,7 @@ An n8n workflow that collects Masters-level scholarship opportunities from Schol
 - A Google Sheets OAuth credential for `Append to Tracker`.
 - Access to the target spreadsheet configured in the workflow export.
 
-The workflow JSON does not include credentials. Attach your own credentials after import. The target sheet should have headings matching the mapped fields: `Programme`, `University`, `Country`, `Field`, `Funding Type`, `Benefits`, `Degree Level`, `Eligibility Notes`, `Documents Required`, `Deadline`, `Status`, `Date Applied`, `Referees Contacted`, `Priority`, and `Link`.
+The workflow JSON does not include credentials. Attach your own credentials after import. The target sheet should have headings matching the mapped fields: `Programme`, `University`, `Country`, `Field`, `Funding Type`, `Benefits`, `Degree Level`, `Eligibility Notes`, `Documents Required`, `Deadline`, `Status`, `Date Applied`, `Referees Contacted`, `Priority`, `Link`, and `Link URL` (add the `Link URL` header column if it does not exist yet).
 
 ## Import and configure
 
@@ -49,10 +49,12 @@ The title rules are intentionally conservative. A new post format or an opportun
 
 - **Listing fetch fails:** Check that the n8n host can reach Scholarship Region and that the category paths remain live.
 - **No rows appear:** Check the `Listing Fetch Failed?`, `Detail Fetch Failed?`, and `Still Eligible?` branches in the execution view.
-
-## Deadline reminders
-
-Import `Scholarship Deadline Reminder.json` as a separate workflow. Before activating it, confirm the tracker has `Last Reminder Sent` and `Calendar Event ID` columns, select Gmail and Google Calendar credentials, and configure `SCHOLARSHIP_REMINDER_EMAIL` as the recipient address in the n8n environment. The workflow runs daily at 09:00 in the `Africa/Lagos` timezone. It sends email at 30, 14, 7, 3, and 1 days before deadlines and stores the sent date. Calendar events are maintained for every active row with a valid deadline; the saved event ID makes later runs update the existing event.
 - **AI fields are missing:** Confirm the Anthropic credential and inspect the extracted `pageExcerpt` and `DocumentsSnippet` on `Parse Summary Fields (Regex)`.
 - **Google Sheets rejects a row:** Check the spreadsheet headings and the Status/Priority validation lists against the configured mappings.
 - **A real scholarship is filtered out:** Inspect its title and adjust `OPPORTUNITY_TITLE` or `STORY_OR_NOISE` in `Build & Validate Link List`.
+
+## Deadline reminders
+
+Import `Scholarship Deadline Reminder.json` as a separate workflow. Before activating it, confirm the tracker has `Last Reminder` and `Event ID` columns, create a `Scholarship Tracker` label in Gmail, then select Gmail and Google Calendar credentials. The workflow runs daily at 09:00 in the `Africa/Lagos` timezone and sends reminders to `bigsmartt@protonmail.com` at 30, 14, 7, 3, and 1 days before each deadline, recording the send date in `Last Reminder`. After each send, a `Label Sent Reminder` node applies your `Scholarship Tracker` Gmail label to the sent message (the Gmail send operation cannot set labels itself, so this is a separate Add Label step). `Send Gmail Reminder` has `Append n8n Attribution` turned off. Calendar events are maintained for every active row with a valid deadline; the saved `Event ID` makes later runs update the existing event instead of duplicating it.
+
+The tracker writes `Link` as a `=HYPERLINK("…", "Apply")` formula for display, and `Link URL` as the same address in plain text. `Read Tracker Rows` sets Options > Output Formatting > General Formatting to `Formulas` (the read API has no direct `valueRenderOption` field; this is the nesting n8n expects). `Prepare Reminders` reads the URL from the `Link URL` column first and falls back to parsing the `Link` formula, accepting a bare `http(s)` address as a last resort. Rows are matched on `Programme` when writing back, because the `Link` cell never equals its plain URL. Write-back uses Cell Format `Let Google Sheets format` (`USER_ENTERED`) so dates stay as dates. If no URL can be recovered, the email shows a note instead of a broken button and the calendar description points back to the tracker.

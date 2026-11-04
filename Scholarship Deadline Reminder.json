@@ -6,24 +6,22 @@
         "rule": {
           "interval": [
             {
-              "field": "days",
               "triggerAtHour": 9
             }
           ]
         }
       },
-      "id": "a1a78bbd-bcb8-48aa-8d20-21dab31e8df5",
+      "id": "9845c2ee-9cd8-46db-8f62-de1a83ba7aea",
       "name": "Daily at 09:00",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        0,
-        0
+        4128,
+        5936
       ]
     },
     {
       "parameters": {
-        "operation": "getAll",
         "documentId": {
           "__rl": true,
           "value": "1kcvjyGnvpDDgvnTSDPb8uyd_cW8vm5J1JH6fyxjiRqA",
@@ -36,17 +34,15 @@
           "cachedResultName": "Sheet1",
           "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1kcvjyGnvpDDgvnTSDPb8uyd_cW8vm5J1JH6fyxjiRqA/edit#gid=0"
         },
-        "options": {
-          "returnAll": true
-        }
+        "options": {}
       },
-      "id": "b178b01a-9a11-4353-b7ee-bd696c243779",
+      "id": "453b4202-1e2c-4166-90ee-0dd5fb3c2ae0",
       "name": "Read Tracker Rows",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        220,
-        0
+        4352,
+        5936
       ],
       "credentials": {
         "googleSheetsOAuth2Api": {
@@ -57,15 +53,15 @@
     },
     {
       "parameters": {
-        "jsCode": "const now = new Date();\nconst today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);\nconst thresholds = new Set([30, 14, 7, 3, 1]);\nfunction isoDate(value) {\n  if (value == null || value === '') return null;\n  if (typeof value === 'number' && value > 20000) { const d = new Date(Date.UTC(1899, 11, 30) + value * 86400000); return d.toISOString().slice(0, 10); }\n  const s = String(value).trim();\n  let m = s.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;\n  m = s.match(/^(\\d{1,2})[/. -](\\d{1,2})[/. -](\\d{4})$/);\n  if (m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;\n  const d = new Date(s); return Number.isNaN(d.valueOf()) ? null : d.toISOString().slice(0, 10);\n}\nfunction plainLink(v) { const s = String(v || '').trim(); const m = s.match(/^=HYPERLINK\\(\\s*[\\\"']([^\\\"']+)[\\\"']/i); return m ? m[1] : s; }\nreturn $input.all().flatMap(({json}) => {\n  const status = String(json.Status || '').trim().toLowerCase();\n  if (status === 'accepted' || status === 'rejected') return [];\n  const deadlineIso = isoDate(json.Deadline); if (!deadlineIso) return [];\n  const dayDiff = Math.round((Date.parse(deadlineIso + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86400000);\n  const lastSent = isoDate(json['Last Reminder Sent']);\n  const eventId = String(json['Calendar Event ID'] || '').trim();\n  return [{json: {...json, Link: plainLink(json.Link), deadlineIso, deadlineEndIso: new Date(Date.parse(deadlineIso + 'T00:00:00Z') + 86400000).toISOString().slice(0,10), todayIso: today, daysUntilDeadline: dayDiff, sendEmail: thresholds.has(dayDiff) && lastSent !== today, calendarAction: eventId ? 'update' : 'create', calendarEventId: eventId}}];\n});"
+        "jsCode": "const now = new Date();\nconst today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);\nconst thresholds = new Set([30, 14, 7, 3, 1]);\nfunction isoDate(value) {\n  if (value == null || value === '') return null;\n  if (typeof value === 'number' && value > 20000) { const d = new Date(Date.UTC(1899, 11, 30) + value * 86400000); return d.toISOString().slice(0, 10); }\n  const s = String(value).trim();\n  if (/^\\d{5}(\\.\\d+)?$/.test(s)) { const d = new Date(Date.UTC(1899, 11, 30) + Number(s) * 86400000); return d.toISOString().slice(0, 10); }\n  let m = s.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;\n  m = s.match(/^(\\d{1,2})[/. -](\\d{1,2})[/. -](\\d{4})$/);\n  if (m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;\n  const d = new Date(s); return Number.isNaN(d.valueOf()) ? null : d.toISOString().slice(0, 10);\n}\nfunction plainLink(value) {\n  const s = String(value == null ? '' : value).trim();\n  if (!s) return '';\n  const formula = s.match(/^=?\\s*HYPERLINK\\s*\\(\\s*(?:\"((?:[^\"]|\"\")*)\"|'((?:[^']|'')*)')/i);\n  if (formula) {\n    const raw = formula[1] != null ? formula[1].replace(/\"\"/g, '\"') : formula[2].replace(/''/g, \"'\");\n    return raw.trim();\n  }\n  if (/^https?:\\/\\//i.test(s)) return s;\n  if (/^www\\./i.test(s)) return 'https://' + s;\n  const embedded = s.match(/https?:\\/\\/[^\\s\"'<>]+/i);\n  return embedded ? embedded[0] : '';\n}\nreturn $input.all().flatMap(({ json }) => {\n  const status = String(json.Status || '').trim().toLowerCase();\n  if (status === 'accepted' || status === 'rejected') return [];\n  const deadlineIso = isoDate(json.Deadline);\n  if (!deadlineIso) return [];\n  const dayDiff = Math.round((Date.parse(deadlineIso + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86400000);\n  const lastSent = isoDate(json['Last Reminder']);\n  const eventId = String(json['Event ID'] || '').trim();\n  const linkUrlCell = json['Link URL'] != null && String(json['Link URL']).trim() !== ''\n    ? String(json['Link URL']).trim()\n    : plainLink(json.Link);\n  const applyUrl = linkUrlCell;\n  const description = [\n    'Scholarship: ' + String(json.Programme || '').trim(),\n    'Deadline: ' + String(json.Deadline || '').trim(),\n    'Status: ' + String(json.Status || 'Not Started').trim(),\n    applyUrl ? 'Apply here: ' + applyUrl : 'Open your tracker for the application link.'\n  ].join('\\n');\n  return [{\n    json: {\n      ...json,\n      rawLink: json.Link,\n      Link: applyUrl || String(json.Link || '').trim(),\n      applyUrl: applyUrl || String(json.Link || '').trim(),\n      calendarDescription: description,\n      deadlineIso,\n      deadlineEndIso: new Date(Date.parse(deadlineIso + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10),\n      todayIso: today,\n      daysUntilDeadline: dayDiff,\n      sendEmail: thresholds.has(dayDiff) && lastSent !== today,\n      calendarAction: eventId ? 'update' : 'create',\n      calendarEventId: eventId\n    }\n  }];\n});"
       },
-      "id": "c878a9ab-e9f3-478c-bb7f-4d8459fd21b8",
+      "id": "485bc13c-36eb-48fb-aa58-f7080095f936",
       "name": "Prepare Reminders",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        460,
-        0
+        4576,
+        5936
       ]
     },
     {
@@ -73,6 +69,7 @@
         "conditions": {
           "options": {
             "caseSensitive": true,
+            "leftValue": "",
             "typeValidation": "strict",
             "version": 2
           },
@@ -91,33 +88,39 @@
         },
         "options": {}
       },
-      "id": "c63d8030-1bc0-433f-9685-c7081b85bf9e",
+      "id": "b4e58cd9-e6e9-4196-b6ff-4d06b57acada",
       "name": "Email Reminder Due?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        700,
-        -160
+        4800,
+        5744
       ]
     },
     {
       "parameters": {
-        "sendTo": "={{ $env.SCHOLARSHIP_REMINDER_EMAIL }}",
+        "sendTo": "bigsmartt@protonmail.com",
         "subject": "=[{{ $json.daysUntilDeadline }} DAYS LEFT] {{ $json.Programme }}",
-        "emailType": "html",
-        "message": "={{ (() => {\n  const esc = (value) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;').replace(/'/g, '&#39;');\n  const programme = esc($json.Programme);\n  const link = esc($json.Link);\n  const deadline = esc($json.Deadline);\n  const status = esc($json.Status || 'Not Started');\n  const days = Number($json.daysUntilDeadline);\n  const remaining = days === 1 ? '1 day remaining' : `${days} days remaining`;\n  return '<div style=\"margin:0;background:#f3f6fa;padding:28px 12px;font-family:Arial,Helvetica,sans-serif;color:#1f2937;\">' +\n    '<table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #dbe3ed;border-radius:12px;overflow:hidden;\">' +\n    '<tr><td style=\"background:#12304a;padding:24px 30px;color:#ffffff;\"><div style=\"font-size:13px;letter-spacing:1.2px;text-transform:uppercase;color:#b8d8f2;\">Scholarship Tracker</div><div style=\"font-size:24px;font-weight:700;margin-top:8px;\">Deadline reminder</div></td></tr>' +\n    '<tr><td style=\"padding:28px 30px;\"><p style=\"margin:0 0 12px;font-size:16px;\">Hello,</p><p style=\"margin:0 0 22px;color:#475569;line-height:1.6;\">This scholarship deadline is coming up. Review the details and make sure your application is ready.</p>' +\n    '<div style=\"display:inline-block;background:#fff4e5;color:#9a4d00;border-radius:20px;padding:8px 14px;font-size:14px;font-weight:700;margin-bottom:18px;\">' + esc(remaining) + '</div>' +\n    '<h1 style=\"font-size:22px;line-height:1.35;color:#12304a;margin:0 0 20px;\">' + programme + '</h1>' +\n    '<table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"border-collapse:collapse;margin-bottom:22px;\">' +\n    '<tr><td style=\"padding:11px 0;border-bottom:1px solid #e7edf3;color:#64748b;width:130px;\">Deadline</td><td style=\"padding:11px 0;border-bottom:1px solid #e7edf3;font-weight:600;\">' + deadline + '</td></tr>' +\n    '<tr><td style=\"padding:11px 0;color:#64748b;\">Tracker status</td><td style=\"padding:11px 0;font-weight:600;\">' + status + '</td></tr></table>' +\n    '<a href=\"' + link + '\" style=\"display:inline-block;background:#1769aa;color:#ffffff;text-decoration:none;font-weight:700;padding:13px 20px;border-radius:7px;\">View scholarship and application details</a>' +\n    '<p style=\"margin:24px 0 0;color:#475569;line-height:1.6;\">Check the official page for the latest requirements and submit before the deadline. If you have already applied, update the scholarship status in your tracker.</p>' +\n    '<p style=\"margin:24px 0 0;line-height:1.6;\">Regards,<br><strong>Scholarship Tracker.</strong></p></td></tr>' +\n    '<tr><td style=\"background:#f8fafc;padding:15px 30px;color:#718096;font-size:12px;line-height:1.5;\">This is an automated reminder based on the deadline and status recorded in your scholarship tracker.</td></tr></table></div>';\n})() }}",
-        "options": {},
-        "resource": "message",
-        "operation": "send"
+        "message": "={{ (() => {\n  const esc = (value) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;').replace(/'/g, '&#39;');\n  const programme = esc($json.Programme);\n  const link = esc($json.applyUrl || $json['Link URL'] || '');\n  const deadline = esc($json.Deadline);\n  const status = esc($json.Status || 'Not Started');\n  const days = Number($json.daysUntilDeadline);\n  const remaining = days === 1 ? '1 day remaining' : `${days} days remaining`;\n  const action = link\n    ? '<a href=\"' + link + '\" style=\"display:inline-block;background:#1769aa;color:#ffffff;text-decoration:none;font-weight:700;padding:13px 20px;border-radius:7px;\">View scholarship and application details</a>' +\n      '<p style=\"margin:14px 0 0;font-size:13px;color:#64748b;line-height:1.6;\">If the button does not open, paste this link into your browser:<br><span style=\"color:#1769aa;word-break:break-all;\">' + link + '</span></p>'\n    : '<p style=\"margin:0;color:#9a4d00;line-height:1.6;\">No application link is saved for this row yet. Open your tracker to add one before applying.</p>';\n  return '<div style=\"margin:0;background:#f3f6fa;padding:28px 12px;font-family:Arial,Helvetica,sans-serif;color:#1f2937;\">' +\n    '<table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #dbe3ed;border-radius:12px;overflow:hidden;\">' +\n    '<tr><td style=\"background:#12304a;padding:24px 30px;color:#ffffff;\"><div style=\"font-size:13px;letter-spacing:1.2px;text-transform:uppercase;color:#b8d8f2;\">Scholarship Tracker</div><div style=\"font-size:24px;font-weight:700;margin-top:8px;\">Deadline reminder</div></td></tr>' +\n    '<tr><td style=\"padding:28px 30px;\"><p style=\"margin:0 0 12px;font-size:16px;\">Hello,</p><p style=\"margin:0 0 22px;color:#475569;line-height:1.6;\">This scholarship deadline is coming up. Review the details and make sure your application is ready.</p>' +\n    '<div style=\"display:inline-block;background:#fff4e5;color:#9a4d00;border-radius:20px;padding:8px 14px;font-size:14px;font-weight:700;margin-bottom:18px;\">' + esc(remaining) + '</div>' +\n    '<h1 style=\"font-size:22px;line-height:1.35;color:#12304a;margin:0 0 20px;\">' + programme + '</h1>' +\n    '<table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"border-collapse:collapse;margin-bottom:22px;\">' +\n    '<tr><td style=\"padding:11px 0;border-bottom:1px solid #e7edf3;color:#64748b;width:130px;\">Deadline</td><td style=\"padding:11px 0;border-bottom:1px solid #e7edf3;font-weight:600;\">' + deadline + '</td></tr>' +\n    '<tr><td style=\"padding:11px 0;color:#64748b;\">Tracker status</td><td style=\"padding:11px 0;font-weight:600;\">' + status + '</td></tr></table>' +\n    action +\n    '<p style=\"margin:24px 0 0;color:#475569;line-height:1.6;\">Check the official page for the latest requirements and submit before the deadline. If you have already applied, update the scholarship status in your tracker.</p>' +\n    '<p style=\"margin:24px 0 0;line-height:1.6;\">Regards,<br><strong>Scholarship Tracker.</strong></p></td></tr>' +\n    '<tr><td style=\"background:#f8fafc;padding:15px 30px;color:#718096;font-size:12px;line-height:1.5;\">This is an automated reminder based on the deadline and status recorded in your scholarship tracker.</td></tr></table></div>';\n})() }}",
+        "options": {
+          "appendAttribution": false
+        }
       },
-      "id": "5d37b3b2-a2f5-4ad6-af3a-098650bb393e",
+      "id": "778c32c4-83c4-403c-9ad2-e148eeaf179d",
       "name": "Send Gmail Reminder",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        940,
-        -260
-      ]
+        5024,
+        5744
+      ],
+      "webhookId": "24bbce89-f4d3-45cc-901c-44abf6567c1c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "guWENm6G1PcUASDw",
+          "name": "Gmail account"
+        }
+      }
     },
     {
       "parameters": {
@@ -136,16 +139,16 @@
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "Link": "={{ $('Prepare Reminders').item.json.Link }}",
-            "Last Reminder Sent": "={{ $('Prepare Reminders').item.json.todayIso }}"
+            "Programme": "={{ $('Prepare Reminders').item.json.Programme }}",
+            "Last Reminder": "={{ $('Prepare Reminders').item.json.todayIso }}"
           },
           "matchingColumns": [
-            "Link"
+            "Programme"
           ],
           "schema": [
             {
-              "id": "Link",
-              "displayName": "Link",
+              "id": "Programme",
+              "displayName": "Programme",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -153,8 +156,8 @@
               "canBeUsedToMatch": true
             },
             {
-              "id": "Last Reminder Sent",
-              "displayName": "Last Reminder Sent",
+              "id": "Last Reminder",
+              "displayName": "Last Reminder",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -163,15 +166,17 @@
             }
           ]
         },
-        "options": {}
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
       },
-      "id": "144d4f39-2dfc-42ea-b02e-815dd5ee08c8",
+      "id": "f17f56e6-9895-4a4b-9a89-571cc9f5f9a3",
       "name": "Mark Reminder Sent",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        1180,
-        -260
+        5472,
+        5744
       ],
       "credentials": {
         "googleSheetsOAuth2Api": {
@@ -185,6 +190,7 @@
         "conditions": {
           "options": {
             "caseSensitive": true,
+            "leftValue": "",
             "typeValidation": "strict",
             "version": 2
           },
@@ -202,13 +208,13 @@
         },
         "options": {}
       },
-      "id": "3d1e015b-844f-4fca-89a1-6ff4e12550bb",
+      "id": "81cce989-055b-4bb6-9735-37493a960f64",
       "name": "Calendar Event Missing?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        700,
-        180
+        4800,
+        6032
       ]
     },
     {
@@ -222,6 +228,11 @@
         "start": "={{ $json.deadlineIso }}",
         "end": "={{ $json.deadlineEndIso }}",
         "useDefaultReminders": false,
+        "additionalFields": {
+          "allday": true,
+          "description": "={{ $json.calendarDescription }}",
+          "summary": "=[Scholarship Deadline] {{ $json.Programme }}"
+        },
         "remindersUi": {
           "remindersValues": [
             {
@@ -229,26 +240,26 @@
               "minutes": 1440
             }
           ]
-        },
-        "additionalFields": {
-          "summary": "=[Scholarship Deadline] {{ $json.Programme }}",
-          "description": "={{ $json.Link }}",
-          "allday": true
-        },
-        "resource": "event",
-        "operation": "create"
+        }
       },
-      "id": "78dd29d1-0121-4375-9136-77fb2071d9ca",
+      "id": "0989c83e-45c8-4399-825f-3d2e169aec00",
       "name": "Create Calendar Event",
       "type": "n8n-nodes-base.googleCalendar",
       "typeVersion": 1.3,
       "position": [
-        940,
-        100
-      ]
+        5024,
+        5936
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "X7Efq5DaJ7aouAlw",
+          "name": "Google Calendar account"
+        }
+      }
     },
     {
       "parameters": {
+        "operation": "update",
         "calendar": {
           "__rl": true,
           "value": "primary",
@@ -257,22 +268,26 @@
         },
         "eventId": "={{ $json.calendarEventId }}",
         "updateFields": {
-          "start": "={{ $json.deadlineIso }}",
+          "description": "={{ $json.calendarDescription }}",
           "end": "={{ $json.deadlineEndIso }}",
-          "summary": "=[Scholarship Deadline] {{ $json.Programme }}",
-          "description": "={{ $json.Link }}"
-        },
-        "resource": "event",
-        "operation": "update"
+          "start": "={{ $json.deadlineIso }}",
+          "summary": "=[Scholarship Deadline] {{ $json.Programme }}"
+        }
       },
-      "id": "ebdefa77-7379-43d5-b796-e86b1b214686",
+      "id": "73511028-b1e4-4992-a6ed-3cca49e290fa",
       "name": "Update Calendar Event",
       "type": "n8n-nodes-base.googleCalendar",
       "typeVersion": 1.3,
       "position": [
-        940,
-        280
-      ]
+        5024,
+        6128
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "X7Efq5DaJ7aouAlw",
+          "name": "Google Calendar account"
+        }
+      }
     },
     {
       "parameters": {
@@ -291,16 +306,16 @@
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "Link": "={{ $('Prepare Reminders').item.json.Link }}",
-            "Calendar Event ID": "={{ $json.id || $('Prepare Reminders').item.json.calendarEventId }}"
+            "Programme": "={{ $('Prepare Reminders').item.json.Programme }}",
+            "Event ID": "={{ $json.id || $('Prepare Reminders').item.json.calendarEventId }}"
           },
           "matchingColumns": [
-            "Link"
+            "Programme"
           ],
           "schema": [
             {
-              "id": "Link",
-              "displayName": "Link",
+              "id": "Programme",
+              "displayName": "Programme",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -308,8 +323,8 @@
               "canBeUsedToMatch": true
             },
             {
-              "id": "Calendar Event ID",
-              "displayName": "Calendar Event ID",
+              "id": "Event ID",
+              "displayName": "Event ID",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -318,15 +333,17 @@
             }
           ]
         },
-        "options": {}
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
       },
-      "id": "9c00a8c2-0f4a-4e63-84ba-e210d71439e4",
+      "id": "dff981cb-0207-44b0-924a-3c1250be2789",
       "name": "Save Calendar Event ID",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        1180,
-        100
+        5248,
+        6032
       ],
       "credentials": {
         "googleSheetsOAuth2Api": {
@@ -334,8 +351,33 @@
           "name": "ayosmart Sheet"
         }
       }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('Send Gmail Reminder').item.json.id }}",
+        "labelIds": [
+          "Label_3821124078071285402"
+        ]
+      },
+      "id": "b94f5ab5-4ea1-4298-8f34-ffb2a7cced84",
+      "name": "Label Sent Reminder",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        5248,
+        5744
+      ],
+      "webhookId": "ec384ee7-9048-4a57-bd8d-cd5282a475a1",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "guWENm6G1PcUASDw",
+          "name": "Gmail account"
+        }
+      }
     }
   ],
+  "pinData": {},
   "connections": {
     "Daily at 09:00": {
       "main": [
@@ -383,15 +425,14 @@
             "type": "main",
             "index": 0
           }
-        ],
-        []
+        ]
       ]
     },
     "Send Gmail Reminder": {
       "main": [
         [
           {
-            "node": "Mark Reminder Sent",
+            "node": "Label Sent Reminder",
             "type": "main",
             "index": 0
           }
@@ -437,16 +478,50 @@
           }
         ]
       ]
+    },
+    "Label Sent Reminder": {
+      "main": [
+        [
+          {
+            "node": "Mark Reminder Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
   "settings": {
     "executionOrder": "v1",
-    "timezone": "Africa/Lagos"
+    "binaryMode": "separate",
+    "availableInMCP": true
   },
-  "versionId": "0e82f61d-9802-4813-8f8e-f6f801fb5d60",
+  "versionId": "2ca23a38-64b2-4777-838b-da922d8a932b",
   "meta": {
-    "templateCredsSetupCompleted": false
+    "templateCredsSetupCompleted": true,
+    "instanceId": "48b4433b051db717bd67c78e0fac84bc5e26aa8e759e32632b696407dc123009"
   },
-  "tags": []
+  "nodeGroups": [],
+  "id": "RuR7nssRNIoDrJVd",
+  "tags": [
+    {
+      "updatedAt": "2026-10-29T15:35:43.416Z",
+      "createdAt": "2026-10-29T15:35:43.416Z",
+      "id": "N9MdmMj0d7dkclx8",
+      "name": "Youtube"
+    },
+    {
+      "updatedAt": "2026-11-02T10:46:56.532Z",
+      "createdAt": "2026-11-02T10:46:56.532Z",
+      "id": "OjY0YrX2ddCQ3zBu",
+      "name": "scholarship-tracker"
+    },
+    {
+      "updatedAt": "2026-11-02T10:46:56.424Z",
+      "createdAt": "2026-11-02T10:46:56.424Z",
+      "id": "uPQGxmU6DHL5F2Yl",
+      "name": "n8n"
+    }
+  ]
 }

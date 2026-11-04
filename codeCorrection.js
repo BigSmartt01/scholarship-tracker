@@ -1,4 +1,4 @@
-﻿const item = $input.first().json;
+const item = $input.first().json;
 
 let prev = {};
 try {
@@ -39,6 +39,15 @@ function hyperlink(value) {
   if (!link) return null;
   if (/^=HYPERLINK\(/i.test(link)) return link;
   return `=HYPERLINK("${link.replace(/"/g, '""')}", "Apply")`;
+}
+
+function plainLinkUrl(value) {
+  const s = tidy(value);
+  if (!s) return null;
+  const m = s.match(/^=HYPERLINK\(\s*"((?:[^"]|"")*)"/i);
+  if (m) return m[1].replace(/""/g, '"').trim() || null;
+  if (/^https?:\/\//i.test(s)) return s;
+  return null;
 }
 
 function shortFundingType(value) {
@@ -107,6 +116,7 @@ function fallback(status) {
   return {
     Programme: tidy(prev.Programme || item.Programme),
     Link: hyperlink(prev.Link || item.Link || null),
+    'Link URL': plainLinkUrl(prev.Link || item.Link || null),
     University: tidy(prev.UniversityGuess),
     Country: extractCountry(null, prev.Host),
     Field: null,
@@ -152,7 +162,9 @@ parsed['Documents Required'] = parsed['Documents Required'] == null ? null : tid
 parsed.Deadline = tidy(parsed.Deadline || prev.Deadline);
 const allowedStatuses = ['Not Started', 'Researching', 'Documents in Progress', 'Submitted', 'Interview Stage', 'Accepted', 'Rejected'];
 parsed.Status = allowedStatuses.includes(parsed.Status) ? parsed.Status : 'Not Started';
-parsed.Link = hyperlink(parsed.Link || prev.Link || null);
+const rawLinkSource = parsed.Link || prev.Link || null;
+parsed.Link = hyperlink(rawLinkSource);
+parsed['Link URL'] = plainLinkUrl(rawLinkSource) || plainLinkUrl(item.Link || null);
 parsed['Date Applied'] = parsed['Date Applied'] ?? null;
 parsed['Referees Contacted'] = parsed['Referees Contacted'] ?? null;
 parsed.Priority = ['High', 'Medium', 'Low'].includes(parsed.Priority) ? parsed.Priority : null;
