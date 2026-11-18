@@ -1,5 +1,9 @@
 # Pipeline changes: Phase 2 Normalize Deadline + Phase 3 Relevance
 
+## Empty-sheet stall fix (found during Step 1 testing)
+
+Ayodele cleared the sheet for a fresh start. The execute then stopped successfully at `Read Existing Rows` with no output: a Sheets read with zero rows emits zero items, so `Detect Duplicates` (downstream Code node) never ran and the scrape chain ended silently. Fix: `alwaysOutputData: true` on `Read Existing Rows`, so it emits one empty item and `Detect Duplicates` compares candidates against zero existing rows (all survive as new). Applied live and mirrored to the repo file. After this, delete any leftover `[empty]` row if one appears in the sheet.
+
 ## What changed (live workflow `WSy4c0P5V8oubbuk`, 39 -> 40 nodes)
 
 Phase 2 Part A, per `docs/phase2_date_priority_spec.md`:

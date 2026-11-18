@@ -692,6 +692,9 @@
           "id": "4Ief3qBET4FmcAo9",
           "name": "ayosmart Sheet"
         }
+      },
+      "settings": {
+        "alwaysOutputData": true
       }
     },
     {
