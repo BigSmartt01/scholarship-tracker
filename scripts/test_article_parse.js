@@ -17,6 +17,8 @@ function check(name, got, expected) {
 
 check('deadline chrome', extractDeadline('Dec 15th, 2026 Essay Required No GET SCHOLARSHIP ALERTS ON WHATSAPP'), '2026-12-15');
 check('deadline feb', extractDeadline('February 28, 2027'), '2027-02-28');
+check('deadline glue expires', extractDeadline('Nov 18, 2026Expires Today'), '2026-11-18');
+check('deadline january long', extractDeadline('January 15, 2027'), '2027-01-15');
 check('deadline not specified', extractDeadline('Not Specified'), 'Not Specified');
 check('uni towson title', universityFromTitle('Towson University Masters Scholarship in USA'), 'Towson University');
 check('uni birmingham', universityFromTitle('University of Birmingham Commonwealth Shared Scholarship in UK 2027'), 'University of Birmingham');
@@ -72,6 +74,9 @@ check('sanitize benefits', /23,400/.test(sanBen.Benefits || ''), true);
 check('uni emerald', universityFromTitle('EMerald Erasmus Mundus Joint Master'), 'Erasmus Mundus joint programme');
 check('uni gates', universityFromTitle('Gates Cambridge Scholarship'), 'University of Cambridge');
 check('uni ihe', universityFromTitle('IHE Delft Water and Sustainable Development Scholarship'), 'IHE Delft Institute for Water Education');
+check('uni ucl math', universityFromTitle('University College London Mathematics Scholarship in UK 2027'), 'University College London');
+check('uni tccm', universityFromTitle('2027 TCCM Masters Scholarship in Spain, France, Netherlands, Italy'), 'Erasmus Mundus TCCM consortium');
+check('sanitize glue deadline', sandbox.sanitizeRow({ Programme: 'Texas A&M University Scholarship 2027 in USA', Deadline: 'Nov 18, 2026Expires Today' }).Deadline, '2026-11-18');
 
 const dirtyDocs = sanitizeRow({
   Programme: 'University of Birmingham Commonwealth Shared Scholarship in UK 2027',

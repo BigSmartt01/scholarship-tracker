@@ -48,7 +48,9 @@ function extractDeadline(value) {
     return new Date(Date.UTC(1899, 11, 30) + value * 86400000).toISOString().slice(0, 10);
   }
   let s = String(value).replace(/\u00a0/g, ' ');
-  s = s.split(/Essay Required|GET SCHOLARSHIP|APPLICATION TRACKER|Language Proficiency|Award Type|Award Amount|Activate Tracker|SCHOLARSHIP DETAILS/i)[0];
+  s = s.replace(/Expires\s+Today/ig, ' ');
+  s = s.replace(/(\d{4})([A-Za-z])/g, '$1 $2');
+  s = s.split(/Essay Required|GET SCHOLARSHIP|APPLICATION TRACKER|Language Proficiency|Award Type|Award Amount|Activate Tracker|SCHOLARSHIP DETAILS|Expires Today/i)[0];
   s = s.replace(/(\d+)(?:st|nd|rd|th)/gi, '$1').replace(/\s+/g, ' ').trim();
   if (!s) return null;
   if (/not specified|varies|rolling|no deadline/i.test(s) && s.length < 40) return tidy(s);
@@ -108,7 +110,9 @@ function section(raw, startRe, endRes) {
 function universityFromTitle(title) {
   const s = String(title || '');
   if (/ku\s*le[uv]en|leuven/i.test(s)) return 'KU Leuven';
-  if (/\bUCL\b/.test(s)) return 'University College London';
+  if (/\bUCL\b/.test(s) || /university college london/i.test(s)) return 'University College London';
+  if (/tccm/i.test(s)) return 'Erasmus Mundus TCCM consortium';
+  if (/chinese government scholarship/i.test(s)) return 'Chinese universities (CSC)';
   if (/kings?\s+college/i.test(s)) return "King's College London";
   if (/\bBI\s+Presidential/i.test(s)) return 'BI Norwegian Business School';
   if (/e-?just/i.test(s)) return 'Egypt-Japan University of Science and Technology';
