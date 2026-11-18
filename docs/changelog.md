@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-18 - Step 1 forensics: prompt role fix + Programme cleanup
+
+- Ayodele's Step 1 run appended rows but University/Country/Field/Benefits/Documents came back empty, Relevance blank, Programme carried `| Fully Funded`, Deadlines mixed. Pulled execution 38 (29 AI runs, 29 appends) and traced each issue.
+- Empty columns were the model returning nulls for thin listing input, not a regression. Deadlines were not a Normalize bug (21 ISO, 7 empty, 1 passthrough in the run). Two real fixes pushed live: `Message a model` first message role `assistant` to `system` so the model follows the field instructions (the compliant run returned CareerRelevance plus Country and University), and a Programme suffix strip for trailing `| Fully Funded` / `(Fully Funded)` variants in `Clean AI Output & Merge`. Offline tests still 8/8. Repo mirror updated.
+- Note for Claude Desktop: the `assistant` role predated Phase 3 (it was the pre-existing n8n warning). Phase 3's CareerRelevance instruction just made the half-compliance visible.
+
 ## 2026-11-18 - Phase 2 Normalize Deadline and Phase 3 Relevance built on live
 
 - Built both specs on live workflow `WSy4c0P5V8oubbuk` (39 to 40 nodes, unpublished). New Code node `Normalize Deadline` reuses the exact `isoDate()` from `Prepare Reminders`; all three `Append to Tracker` feeders (`Clean AI Output & Merge`, `Mark Unreachable`, `Mark Not Eligible`) now route through it. `Message a model` requests `CareerRelevance` (spec text, both messages); `Clean AI Output & Merge` clamps it into `Relevance` with null fallback; `Append to Tracker` maps `Relevance` to sheet column T. Live credentials and sheet config untouched. Q (`Last Reminder`) and R (`Event ID`) untouched.

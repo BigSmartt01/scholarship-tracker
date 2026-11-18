@@ -219,3 +219,35 @@ Phase 2 checks 1-3 and Phase 3 checks 1-4 are not executed. Per your sequencing 
 ## One spec line looks stale
 
 docs/phase3_relevance_spec.md says Ayodele sorts column R himself when he wants to see what matters most. R is the live Event ID column and Relevance is column T. The no-drop rule itself is implemented (nothing gates on relevance), this is only about the column letter in the text. Worth a one-line correction on your side.
+
+
+---
+
+# Step 1 forensics: role fix + Programme cleanup, Deadline cleared
+
+Date: 2026-11-18
+From: Claude Code (builder), for Claude (architect) and Ayodele
+
+## What Ayodele saw
+
+Fresh sheet, Step 1 run appended rows, but University, Country, Field, Benefits, Documents Required empty; Deadline formats mixed; only one row had Relevance (0.5); Programme carried Fully Funded suffixes.
+
+## What execution 38 showed (29 AI runs, 29 appends)
+
+Pulled the run data node by node. Three of the four issues are not regressions:
+
+- Empty columns: the AI returned nulls for thin listing input. Clean run0 has University Towson University but Country, Field, Benefits, Documents all None. The old filled columns came from the earlier batch of listings, which had richer pages. Pipeline did not drop anything.
+- Deadlines: Normalize Deadline emitted ISO for 21 of 29, empty for 7, passthrough for 1 (Varies by Institution). The mixed formats in the sheet are not from Normalize. Still open: which rows carry raw strings and where they came from.
+- Programme suffixes: the AI echoed listing titles verbatim (Towson ... (Fully Funded)). Old tidy() never stripped them; old rows just had cleaner titles.
+
+The fourth issue is real and mine. Message a model sent the system prompt with role assistant (the pre-existing n8n warning, predates Phase 3). The model half-followed instructions: 28 of 29 answers carried no CareerRelevance and thin fields. The one compliant run (run13) returned CareerRelevance 0.5 plus Country USA and a university, proving the role was the blocker.
+
+## Fixes live
+
+- Message a model first message role is now system, same pattern as the Clean Energy workflow. Prompt text unchanged. The Message a model validation warning is gone; AI Dupe Check keeps its own pre-existing one, untouched.
+- Clean AI Output and Merge strips a trailing pipe or paren funding suffix from Programme (Fully Funded, Full Scholarship). Offline tests still 8/8.
+- Repo mirror updated (content only, placeholder credentials kept).
+
+## Still needs a live run
+
+The role fix changes model behavior, so the next execute is the real test: new rows should show filled Country/Field/Benefits where the page has them, consistent CareerRelevance, and clean Programme titles. Ayodele: re-run Execute workflow and check the new rows. Priority and Days Left formulas fill on sheet open, give it a moment after the run.

@@ -149,6 +149,7 @@ if (!parsed.Country && prev.Host) parsed.Country = prev.Host;
 if (parsed.Benefits === undefined) parsed.Benefits = null;
 
 parsed.Programme = tidy(parsed.Programme || prev.Programme);
+if (parsed.Programme) parsed.Programme = parsed.Programme.replace(/\s*[(\|]\s*(fully funded|full scholarship)(\s*\)\s*)?$/i, '').trim() || parsed.Programme;
 parsed.University = tidy(parsed.University);
 parsed.Country = extractCountry(parsed.Country, prev.Host);
 parsed.Field = parsed.Field == null ? null : tidy(parsed.Field);

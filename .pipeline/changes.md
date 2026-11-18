@@ -1,5 +1,14 @@
 # Pipeline changes: Phase 2 Normalize Deadline + Phase 3 Relevance
 
+## Post-build fixes (found in Step 1 testing, execution 38)
+
+Ayodele reported empty University/Country/Field/Benefits/Documents columns, mixed Deadline formats, blank Relevance, and `| Fully Funded` in Programme. Execution forensics (29 AI runs, 29 appends):
+
+1. Empty columns were the AI returning nulls for thin listing input, not a pipeline regression. The old filled columns came from the earlier batch of listings.
+2. Deadlines were NOT a Normalize bug: Normalize emitted ISO for 21 of 29, 7 empty, 1 passthrough (`Varies by Institution`). No action taken; mixed formats in the sheet predate or bypass verification still open.
+3. Blank Relevance was real and mine. `Message a model` sent the system prompt with `role: "assistant"` (the pre-existing n8n warning). The model half-followed instructions: 28 of 29 answers returned no CareerRelevance, thin fields. Fixed: first message role is now `system` (same pattern as the Clean Energy workflow). The one compliant run (run13) returned `CareerRelevance: 0.5` plus Country and University, proving the role was the blocker. `AI Dupe Check` keeps its pre-existing role warning, separate node, untouched.
+4. `| Fully Funded` / `(Fully Funded)` suffixes come from the AI echoing listing titles verbatim; old `tidy()` never stripped them. Fixed: `Clean AI Output & Merge` now strips a trailing `| Fully Funded`, `| Full Scholarship`, `(Fully Funded)`, or `(Full Scholarship)` from Programme. Offline tests still 8/8.
+
 ## Empty-sheet stall fix (found during Step 1 testing)
 
 Ayodele cleared the sheet for a fresh start. The execute then stopped successfully at `Read Existing Rows` with no output: a Sheets read with zero rows emits zero items, so `Detect Duplicates` (downstream Code node) never ran and the scrape chain ended silently. Fix: `alwaysOutputData: true` on `Read Existing Rows`, so it emits one empty item and `Detect Duplicates` compares candidates against zero existing rows (all survive as new). Applied live and mirrored to the repo file. After this, delete any leftover `[empty]` row if one appears in the sheet.
