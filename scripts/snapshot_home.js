@@ -15,6 +15,7 @@ const out = {};
 for (const k of ['name', 'nodes', 'connections', 'settings', 'pinData', 'meta']) {
   if (wf[k] !== undefined) out[k] = wf[k];
 }
+if (Array.isArray(wf.tags)) out.tags = wf.tags.map((t) => t.name || t);
 for (const node of out.nodes || []) delete node.id;
 
 const dest = path.join(root, 'workflows', 'Scholarship Tracker (Home).json');
