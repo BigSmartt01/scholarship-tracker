@@ -39,8 +39,8 @@ The title rules are intentionally conservative. A new post format or an opportun
 
 ## Project files
 
-- `workflows/Scholarship Tracker.json` - workflow export matching the one-trigger merge. Do not re-import it over live workflow `7F3B6BbU69BbQyBg`. The live canvas was updated in place and already has the credentials.
-- `scripts/codeCorrection.js` - synchronized copy of the scraper's `Clean AI Output & Merge` code for review/reference.
+- `workflows/Scholarship Tracker.json` - workflow export matching live workflow `7F3B6BbU69BbQyBg`. Do not re-import it over live. Use `scripts/snapshot_home.js` to refresh it read-only from n8n.
+- `scripts/snapshot_home.js` - pulls the live home workflow into the repo file without touching n8n.
 - `docs/changelog.md` - dated record of workflow and documentation changes.
 - `docs/improvements.md` - completed improvements and follow-up ideas that need additional credentials or live sheet access.
 - `AGENTS.md` - project conventions, hard constraints, and the Claude / Grok role split.
