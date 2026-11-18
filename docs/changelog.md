@@ -1,6 +1,10 @@
 # Changelog
 
-## 2026-11-18 - One-trigger merge built
+## 2026-11-18 - Merge pushed to reconnected n8n instance, claude.md updated for next phase
+
+- Ayodele reconnected n8n, which exposed workflow `WSy4c0P5V8oubbuk` still on the pre-merge topology. Pushed the merged one-trigger graph from repo commit `977d960` into it (16 ops, atomic): manual trigger removed, `Daily at 09:00` now feeds `Config`, added `Any Survivors?` and `Scrape Pass Complete` (executeOnce), added the `__noCandidates` sentinel to `Detect Duplicates`, set timezone `Africa/Lagos`. Live credentials untouched. 39 nodes. Connections verified live against `docs/trigger_merge_spec.md`.
+- Spec acceptance checks 2 to 5 (manual execute, forced listing failure, forced zero survivors, once-per-run) still not executed. They send real Gmail and write calendar events. Waiting on Ayodele.
+- Appended a status and next-phase brief to `claude.md` for Claude Desktop: merge confirmed implemented on the current instance, testing status stated plainly, and a pointer to `docs/improvements.md` as the durable store for pending features.
 
 - Live workflow `7F3B6BbU69BbQyBg` updated in place (version name: One-trigger merge: scrape then reminders). 39 nodes. Unpublished. Do not re-import the JSON over it.
 - Removed the manual trigger. `Daily at 09:00` now goes to `Config`. Workflow timezone is `Africa/Lagos`.
