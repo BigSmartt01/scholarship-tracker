@@ -1,0 +1,57 @@
+{
+  "workflowId": "WSy4c0P5V8oubbuk",
+  "versionName": "Compact canvas layout, no groups",
+  "versionDescription": "Reposition all 44 nodes onto a 9-column 224px grid in stacked rows so the graph fits a normal screen at readable zoom. No grouping, no logic changes.",
+  "operations": [
+    {"type": "setNodePosition", "nodeName": "Daily at 09:00", "position": [0, 0]},
+    {"type": "setNodePosition", "nodeName": "Config", "position": [224, 0]},
+    {"type": "setNodePosition", "nodeName": "Fetch Listing Page", "position": [448, 0]},
+    {"type": "setNodePosition", "nodeName": "Listing Fetch Failed?", "position": [672, 0]},
+    {"type": "setNodePosition", "nodeName": "Extract Titles & Links", "position": [896, 0]},
+    {"type": "setNodePosition", "nodeName": "Build & Validate Link List", "position": [1120, 0]},
+    {"type": "setNodePosition", "nodeName": "Read Existing Rows", "position": [1344, 0]},
+    {"type": "setNodePosition", "nodeName": "Detect Duplicates", "position": [1568, 0]},
+    {"type": "setNodePosition", "nodeName": "Any Survivors?", "position": [1792, 0]},
+
+    {"type": "setNodePosition", "nodeName": "Log Listing Error (stop here)", "position": [672, -192]},
+
+    {"type": "setNodePosition", "nodeName": "Loop Over Items1", "position": [0, 192]},
+    {"type": "setNodePosition", "nodeName": "Needs AI Dupe Check?", "position": [224, 192]},
+    {"type": "setNodePosition", "nodeName": "Fetch Detail Page", "position": [448, 192]},
+    {"type": "setNodePosition", "nodeName": "Detail Fetch Failed?", "position": [672, 192]},
+    {"type": "setNodePosition", "nodeName": "Extract Detail Content", "position": [896, 192]},
+    {"type": "setNodePosition", "nodeName": "Parse Summary Fields (Regex)", "position": [1120, 192]},
+    {"type": "setNodePosition", "nodeName": "Canonical Page?", "position": [1344, 192]},
+    {"type": "setNodePosition", "nodeName": "Fetch Canonical Page", "position": [1568, 192]},
+    {"type": "setNodePosition", "nodeName": "Extract Canonical Content", "position": [1792, 192]},
+
+    {"type": "setNodePosition", "nodeName": "Merge Canonical Fields", "position": [0, 384]},
+    {"type": "setNodePosition", "nodeName": "Check Eligibility Exclusions", "position": [224, 384]},
+    {"type": "setNodePosition", "nodeName": "Masters Programme?", "position": [448, 384]},
+    {"type": "setNodePosition", "nodeName": "Still Eligible?", "position": [672, 384]},
+    {"type": "setNodePosition", "nodeName": "Message a model", "position": [896, 384]},
+    {"type": "setNodePosition", "nodeName": "Clean AI Output & Merge", "position": [1120, 384]},
+    {"type": "setNodePosition", "nodeName": "Normalize Deadline", "position": [1344, 384]},
+    {"type": "setNodePosition", "nodeName": "Append to Tracker", "position": [1568, 384]},
+    {"type": "setNodePosition", "nodeName": "Wait1", "position": [1792, 384]},
+
+    {"type": "setNodePosition", "nodeName": "AI Dupe Check", "position": [224, 576]},
+    {"type": "setNodePosition", "nodeName": "Parse Dupe Verdict", "position": [448, 576]},
+    {"type": "setNodePosition", "nodeName": "AI Says Dupe?", "position": [672, 576]},
+    {"type": "setNodePosition", "nodeName": "Mark Unreachable", "position": [896, 576]},
+    {"type": "setNodePosition", "nodeName": "Mark Not Eligible", "position": [1120, 576]},
+
+    {"type": "setNodePosition", "nodeName": "Scrape Pass Complete", "position": [0, 768]},
+    {"type": "setNodePosition", "nodeName": "Read Tracker Rows", "position": [224, 768]},
+    {"type": "setNodePosition", "nodeName": "Prepare Reminders", "position": [448, 768]},
+    {"type": "setNodePosition", "nodeName": "Email Reminder Due?", "position": [672, 768]},
+    {"type": "setNodePosition", "nodeName": "Send Gmail Reminder", "position": [896, 768]},
+    {"type": "setNodePosition", "nodeName": "Label Sent Reminder", "position": [1120, 768]},
+    {"type": "setNodePosition", "nodeName": "Mark Reminder Sent", "position": [1344, 768]},
+
+    {"type": "setNodePosition", "nodeName": "Calendar Event Missing?", "position": [672, 960]},
+    {"type": "setNodePosition", "nodeName": "Create Calendar Event", "position": [896, 960]},
+    {"type": "setNodePosition", "nodeName": "Update Calendar Event", "position": [896, 1152]},
+    {"type": "setNodePosition", "nodeName": "Save Calendar Event ID", "position": [1120, 960]}
+  ]
+}

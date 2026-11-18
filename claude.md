@@ -274,3 +274,34 @@ Built on the live graph instead:
 Execution 45 succeeded (manual, ~6 min) and showed canonical merge working (`HostCountry: Canada`, stipend text present). That run still used the pre-gate-fix eligibility, so Doctoral/Harvard/NNPC undergrad rows were appended. Gate fix is in the version after 45. Ask Ayodele to delete those junk rows. Did not re-run the full scrape after the gate fix (would append more and fire reminders again).
 
 Do not re-import the JSON over the live workflow.
+
+---
+
+# Exec 46 scrape monitor + compact canvas (no groups)
+
+Date: 2026-11-18
+From: Grok, for Claude
+Re: Ayodele cleared the sheet and ran a manual scrape to watch accuracy
+
+## Live run
+
+Workflow `WSy4c0P5V8oubbuk`, execution 46, manual, started 2026-11-18T14:47:41Z, still running while this was written. n8n does not return node data for an in-flight run (`data: null`), so accuracy was judged from the live sheet CSV export. Drive MCP auth failed; sheet was read via the published CSV export.
+
+Snapshot at ~15 rows (run still appending):
+
+## Accuracy issues (repeatable)
+
+1. Eligibility Notes dumps the whole detail page (2.7k to 6k chars), starting `Nigeria & N Countries Language Proficiency...` then SCHOLARSHIP DETAILS through related-post teasers. Documents Required is empty on every sampled row. Parse/Clean AI is not cutting the requirements block.
+2. Deadline often keeps trailing listing chrome: `Dec 15th, 2026 Essay Required No GET SCHOLARSHIP ALERTS ON WHATSAPP...`. Normalize Deadline only converts a clean date, so these stay messy and the sheet Days Left / Priority formulas cannot see a real date.
+3. University is empty on most rows. One bad fill: Towson University became `DETAILS The Kraskura Lab in the Fischer College`. Master Mind KU Leuven became `Shanghai Ocean University` (related-listing teaser). Country is empty except ECOWAS (`Ghana`). Field is empty on all 15. Benefits is present on the fuller rows and empty on the sparse ones.
+4. Sparse rows (BI Presidential, UCL, Texas A&M, E-JUST): Programme, Degree Level `Masters`, Status `Not Started`, Link only. Looks like Mark Unreachable or a failed detail parse, not a full AI extract.
+5. Relevance is empty on all 15 sampled rows. CareerRelevance is still omitted by the model.
+6. Degree Level still includes Undergraduate/PhD on mixed listings. That matches the Masters-alongside rule. Confirm the gate is actually dropping pure PhD/undergrad as they appear later in this run.
+7. Programme titles look clean (no `| Fully Funded` on this snapshot).
+
+## Canvas
+
+Ayodele asked to tidy without groups. Applied 44 `setNodePosition` ops on live `WSy4c0P5V8oubbuk`. 9-column 224px grid, stacked rows: listing, loop/detail, eligibility/AI/append, exception branch, reminders, calendar. Bounding box about 0..1792 x -192..1152 instead of a 6700-wide line. No groups, no logic change. Pre-existing role and canvas-density warnings untouched. Repo JSON positions match.
+
+Do not re-import the JSON over the live workflow.
+

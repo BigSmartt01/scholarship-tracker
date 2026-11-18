@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-18 - Compact canvas plus exec 46 scrape-accuracy log
+
+- Live `WSy4c0P5V8oubbuk` canvas compacted with 44 `setNodePosition` ops. No groups. Nodes sit on a 9-column 224px grid in stacked rows (listing, loop/detail, AI/append, exceptions, reminders, calendar) so the graph is readable without zooming to a 6700-wide line. Logic, credentials, and wiring unchanged.
+- Execution 46 (manual, started 14:47:41Z) is Ayodele's fresh-sheet accuracy run. In-flight n8n execution data is null, so issues were read from the live sheet CSV. Drive MCP auth failed for this session.
+- Recorded scrape issues at 15 rows: Eligibility Notes dumps the full page; Documents Required empty; Deadline carries listing chrome so it never becomes ISO; University/Country/Field mostly empty or wrong; Relevance empty; a few sparse Programme-only rows. Full write-up in `claude.md` and `prompt.txt`.
+
 ## 2026-11-18 - Empty columns were teaser pages, not Phase 2/3
 
 - Did not roll the live workflow back. Phase 2 (`Normalize Deadline`) and Phase 3 (`Relevance`) stay. The empty University/Country/Field/Benefits/Documents cells came from scholarshipregion.com detail pages that now only show a Summary plus a "continue on scholarsregion.com" teaser. The model had almost no body text to extract.

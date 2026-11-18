@@ -68,3 +68,23 @@ All African Countries
 All Countries
 All Countries
 --------------------------------
+
+---
+Grok monitor log, 2026-11-18, execution 46 (manual, started 14:47:41Z, still running)
+Sheet freshly cleared. Snapshot at 15 appended rows via CSV export.
+
+Programme titles: clean on this snapshot.
+Status: Not Started on all sampled rows.
+Relevance: empty on all 15.
+
+Eligibility Notes: 9 of 15 dump the whole page (2700-6100 chars), starting "Nigeria & N Countries Language Proficiency..." then SCHOLARSHIP DETAILS and related teasers. Documents Required empty on all 15.
+
+Deadline: 9 of 15 look like "Dec 15th, 2026 Essay Required No GET SCHOLARSHIP ALERTS ON WHATSAPP...". Normalize cannot turn that into YYYY-MM-DD, so Days Left / Priority stay blank.
+
+University empty 12/15. Bad fills: Towson -> "DETAILS The Kraskura Lab in the Fischer College"; Master Mind KU Leuven -> "Shanghai Ocean University".
+Country empty 12/15 (ECOWAS has Ghana). Field empty 15/15.
+Benefits present on the fuller rows, empty on the sparse ones.
+
+Sparse rows (Programme + Masters + Link only): BI Presidential, UCL Commonwealth, Texas A&M, E-JUST TICAD9.
+
+Later rows still arriving (EMerald, NNPC/TotalEnergies, Illinois State, Kings College). Watching until exec 46 stops.

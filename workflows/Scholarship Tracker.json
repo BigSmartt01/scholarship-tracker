@@ -576,7 +576,7 @@
       "typeVersion": 1.2,
       "position": [
         0,
-        416
+        0
       ]
     },
     {
@@ -600,8 +600,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        2528,
-        288
+        224,
+        768
       ],
       "credentials": {
         "googleSheetsOAuth2Api": {
@@ -619,8 +619,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2816,
-        288
+        448,
+        768
       ]
     },
     {
@@ -652,8 +652,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3040,
-        0
+        672,
+        768
       ]
     },
     {
@@ -670,8 +670,8 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        3264,
-        0
+        896,
+        768
       ],
       "webhookId": "24bbce89-f4d3-45cc-901c-44abf6567c1c",
       "credentials": {
@@ -734,8 +734,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        3712,
-        0
+        1344,
+        768
       ],
       "credentials": {
         "googleSheetsOAuth2Api": {
@@ -772,8 +772,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3040,
-        384
+        672,
+        960
       ]
     },
     {
@@ -806,8 +806,8 @@
       "type": "n8n-nodes-base.googleCalendar",
       "typeVersion": 1.3,
       "position": [
-        3264,
-        192
+        896,
+        960
       ],
       "credentials": {
         "googleCalendarOAuth2Api": {
@@ -838,8 +838,8 @@
       "type": "n8n-nodes-base.googleCalendar",
       "typeVersion": 1.3,
       "position": [
-        3264,
-        432
+        896,
+        1152
       ],
       "credentials": {
         "googleCalendarOAuth2Api": {
@@ -901,8 +901,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        3488,
-        384
+        1120,
+        960
       ],
       "credentials": {
         "googleSheetsOAuth2Api": {
@@ -924,8 +924,8 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        3488,
-        0
+        1120,
+        768
       ],
       "webhookId": "ec384ee7-9048-4a57-bd8d-cd5282a475a1",
       "credentials": {
@@ -1134,8 +1134,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        6528,
-        560
+        1568,
+        384
       ],
       "id": "61a154cb-67af-4aad-b39d-5eb35b8822c8",
       "name": "Append to Tracker",
@@ -1173,8 +1173,8 @@
       "type": "@n8n/n8n-nodes-langchain.anthropic",
       "typeVersion": 1,
       "position": [
-        5728,
-        560
+        896,
+        384
       ],
       "id": "0c050e1f-6d8b-4b28-a94f-487fe980dd7d",
       "name": "Message a model",
@@ -1195,8 +1195,8 @@
       "type": "n8n-nodes-base.splitInBatches",
       "typeVersion": 3,
       "position": [
-        2016,
-        720
+        0,
+        192
       ],
       "id": "813ca860-5435-4309-8e67-3de4e6580539",
       "name": "Loop Over Items1"
@@ -1206,8 +1206,8 @@
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
-        6752,
-        896
+        1792,
+        384
       ],
       "id": "70ba5e25-9cd4-483a-ad25-3929ee56c12a",
       "name": "Wait1",
@@ -1221,7 +1221,7 @@
       "typeVersion": 2,
       "position": [
         224,
-        416
+        0
       ],
       "id": "dd257b7b-530e-4e5d-8a25-c46d88108a01",
       "name": "Config"
@@ -1237,7 +1237,7 @@
       "typeVersion": 4.5,
       "position": [
         448,
-        416
+        0
       ],
       "id": "c81d918c-5607-47d1-ae71-dd677a8c4060",
       "name": "Fetch Listing Page",
@@ -1276,7 +1276,7 @@
       "typeVersion": 2.4,
       "position": [
         672,
-        416
+        0
       ],
       "id": "9a076ad2-a6e1-4517-a99e-1df6691ddd5c",
       "name": "Listing Fetch Failed?"
@@ -1304,8 +1304,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        2016,
-        96
+        672,
+        -192
       ],
       "id": "7c1da0b2-bc58-4020-b93c-171130c9e32c",
       "name": "Log Listing Error (stop here)"
@@ -1335,7 +1335,7 @@
       "typeVersion": 1.2,
       "position": [
         896,
-        608
+        0
       ],
       "id": "18b8dc03-93e8-4db8-bfb2-5cfce21471df",
       "name": "Extract Titles & Links"
@@ -1348,7 +1348,7 @@
       "typeVersion": 2,
       "position": [
         1120,
-        608
+        0
       ],
       "id": "0d855421-31e6-45fe-b072-96feb45cf683",
       "name": "Build & Validate Link List"
@@ -1363,8 +1363,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        3264,
-        672
+        448,
+        192
       ],
       "id": "53b0d7f9-ad4d-4140-a097-0ea2a7df0b0a",
       "name": "Fetch Detail Page",
@@ -1402,8 +1402,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        3488,
-        672
+        672,
+        192
       ],
       "id": "46173961-7345-4677-88de-3fdefea73b8f",
       "name": "Detail Fetch Failed?"
@@ -1437,8 +1437,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        6080,
-        368
+        896,
+        576
       ],
       "id": "489726f2-8fe9-4d5c-a7f1-91e291718b7f",
       "name": "Mark Unreachable"
@@ -1459,8 +1459,8 @@
       "type": "n8n-nodes-base.html",
       "typeVersion": 1.2,
       "position": [
-        3712,
-        720
+        896,
+        192
       ],
       "id": "d7904d4d-26b8-4301-8fe1-18edab525cc9",
       "name": "Extract Detail Content"
@@ -1472,8 +1472,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3936,
-        720
+        1120,
+        192
       ],
       "id": "f85d3594-7422-443d-be46-4ab6d691e500",
       "name": "Parse Summary Fields (Regex)"
@@ -1485,8 +1485,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5056,
-        720
+        224,
+        384
       ],
       "id": "3eaae033-8d9a-490f-8bbf-9ef363d65bb8",
       "name": "Check Eligibility Exclusions"
@@ -1519,8 +1519,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        5504,
-        656
+        672,
+        384
       ],
       "id": "3ce9ed26-010c-4036-8884-320fead679d4",
       "name": "Still Eligible?"
@@ -1543,8 +1543,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        6080,
-        752
+        1120,
+        576
       ],
       "id": "7ab8fd66-79f8-4c85-8a84-34cf69483a7b",
       "name": "Mark Not Eligible"
@@ -1556,8 +1556,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6080,
-        560
+        1120,
+        384
       ],
       "id": "c7d8d590-51a9-478d-9835-70f02e9b9787",
       "name": "Clean AI Output & Merge"
@@ -1590,8 +1590,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        5280,
-        720
+        448,
+        384
       ],
       "id": "070ec5a1-7db6-4457-8589-ac4eba843879",
       "name": "Masters Programme?"
@@ -1618,7 +1618,7 @@
       "typeVersion": 4.5,
       "position": [
         1344,
-        608
+        0
       ],
       "alwaysOutputData": true,
       "retryOnFail": true,
@@ -1633,7 +1633,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Candidates MUST come from the listing node: $input here is Read Existing Rows (direct predecessor). Using $input as candidates compares the sheet against itself and drops everything.\nlet candidates = [];\nfor (const name of ['Build & Validate Link List', 'Build & Validate Link List1']) {\n try {\n const items = $(name).all();\n if (items && items.length) { candidates = items.map((item) => ({ json: item.json })); break; }\n } catch (e) {}\n}\nif (!candidates.length) throw new Error('Detect Duplicates: no candidates found - check the listing node name / wiring.');\nconst existing = $input.all().map((item) => item.json);\nconst FUZZY_DROP = 0.85;\nconst FUZZY_KEEP = 0.5;\nconst counts = { candidates: candidates.length, existing: existing.length, exactDupe: 0, fuzzyDupe: 0, fuzzyKeep: 0, aiReview: 0 };\nfunction canonicalUrl(value) {\n return String(value ?? '').trim().toLowerCase().replace(/[?#].*$/, '').replace(/\\/+$/, '');\n}\nfunction normalizeTitle(value) {\n return String(value ?? '')\n .toLowerCase()\n .replace(/\\b(19|20)\\d{2}([-\\/\u2013]\\d{2,4})?\\b/g, ' ')\n .replace(/[|\uff5c]/g, ' ')\n .replace(/\\bfully funded\\b/g, ' ')\n .replace(/[^a-z0-9\\s]/g, ' ')\n .replace(/\\b\\w\\b/g, ' ')\n .replace(/\\s+/g, ' ')\n .trim();\n}\nfunction tokensOf(value) {\n const s = normalizeTitle(value);\n return s ? new Set(s.split(' ')) : new Set();\n}\nfunction dice(a, b) {\n if (a.size === 0 || b.size === 0) return 0;\n let overlap = 0;\n for (const token of a) if (b.has(token)) overlap++;\n return (2 * overlap) / (a.size + b.size);\n}\nconst existingUrls = new Set();\nconst existingTitles = [];\nfor (const row of existing) {\n const url = row['Link URL'] || row.Link;\n if (url) existingUrls.add(canonicalUrl(url));\n const programme = String(row.Programme || '').trim();\n if (programme) existingTitles.push({ programme, tokens: tokensOf(programme) });\n}\nconst survivors = [];\nfor (const candidate of candidates) {\n const url = candidate.json['Link URL'] || candidate.json.Link;\n if (url && existingUrls.has(canonicalUrl(url))) { counts.exactDupe++; continue; }\n const candTokens = tokensOf(candidate.json.Programme);\n let best = { score: 0, programme: null };\n for (const known of existingTitles) {\n const score = dice(candTokens, known.tokens);\n if (score > best.score) best = { score, programme: known.programme };\n }\n const rounded = Math.round(best.score * 1000) / 1000;\n if (rounded >= FUZZY_DROP) { counts.fuzzyDupe++; continue; }\n if (rounded < FUZZY_KEEP) {\n counts.fuzzyKeep++;\n survivors.push({ json: { ...candidate.json, needsAiDupeCheck: false } });\n continue;\n }\n counts.aiReview++;\n survivors.push({ json: { ...candidate.json, needsAiDupeCheck: true, dupeClosestTitle: best.programme, dupeSimilarity: rounded } });\n}\nconsole.log(`Detect Duplicates: ${counts.candidates} candidates vs ${counts.existing} existing rows | exact-drop=${counts.exactDupe} fuzzy-drop=${counts.fuzzyDupe} fuzzy-keep=${counts.fuzzyKeep} ai-review=${counts.aiReview} surviving=${survivors.length}`);\nif (!survivors.length) return [{ json: { __noCandidates: true } }];\nreturn survivors;"
+        "jsCode": "// Candidates MUST come from the listing node: $input here is Read Existing Rows (direct predecessor). Using $input as candidates compares the sheet against itself and drops everything.\nlet candidates = [];\nfor (const name of ['Build & Validate Link List', 'Build & Validate Link List1']) {\n try {\n const items = $(name).all();\n if (items && items.length) { candidates = items.map((item) => ({ json: item.json })); break; }\n } catch (e) {}\n}\nif (!candidates.length) throw new Error('Detect Duplicates: no candidates found - check the listing node name / wiring.');\nconst existing = $input.all().map((item) => item.json);\nconst FUZZY_DROP = 0.85;\nconst FUZZY_KEEP = 0.5;\nconst counts = { candidates: candidates.length, existing: existing.length, exactDupe: 0, fuzzyDupe: 0, fuzzyKeep: 0, aiReview: 0 };\nfunction canonicalUrl(value) {\n return String(value ?? '').trim().toLowerCase().replace(/[?#].*$/, '').replace(/\\/+$/, '');\n}\nfunction normalizeTitle(value) {\n return String(value ?? '')\n .toLowerCase()\n .replace(/\\b(19|20)\\d{2}([-\\/–]\\d{2,4})?\\b/g, ' ')\n .replace(/[|｜]/g, ' ')\n .replace(/\\bfully funded\\b/g, ' ')\n .replace(/[^a-z0-9\\s]/g, ' ')\n .replace(/\\b\\w\\b/g, ' ')\n .replace(/\\s+/g, ' ')\n .trim();\n}\nfunction tokensOf(value) {\n const s = normalizeTitle(value);\n return s ? new Set(s.split(' ')) : new Set();\n}\nfunction dice(a, b) {\n if (a.size === 0 || b.size === 0) return 0;\n let overlap = 0;\n for (const token of a) if (b.has(token)) overlap++;\n return (2 * overlap) / (a.size + b.size);\n}\nconst existingUrls = new Set();\nconst existingTitles = [];\nfor (const row of existing) {\n const url = row['Link URL'] || row.Link;\n if (url) existingUrls.add(canonicalUrl(url));\n const programme = String(row.Programme || '').trim();\n if (programme) existingTitles.push({ programme, tokens: tokensOf(programme) });\n}\nconst survivors = [];\nfor (const candidate of candidates) {\n const url = candidate.json['Link URL'] || candidate.json.Link;\n if (url && existingUrls.has(canonicalUrl(url))) { counts.exactDupe++; continue; }\n const candTokens = tokensOf(candidate.json.Programme);\n let best = { score: 0, programme: null };\n for (const known of existingTitles) {\n const score = dice(candTokens, known.tokens);\n if (score > best.score) best = { score, programme: known.programme };\n }\n const rounded = Math.round(best.score * 1000) / 1000;\n if (rounded >= FUZZY_DROP) { counts.fuzzyDupe++; continue; }\n if (rounded < FUZZY_KEEP) {\n counts.fuzzyKeep++;\n survivors.push({ json: { ...candidate.json, needsAiDupeCheck: false } });\n continue;\n }\n counts.aiReview++;\n survivors.push({ json: { ...candidate.json, needsAiDupeCheck: true, dupeClosestTitle: best.programme, dupeSimilarity: rounded } });\n}\nconsole.log(`Detect Duplicates: ${counts.candidates} candidates vs ${counts.existing} existing rows | exact-drop=${counts.exactDupe} fuzzy-drop=${counts.fuzzyDupe} fuzzy-keep=${counts.fuzzyKeep} ai-review=${counts.aiReview} surviving=${survivors.length}`);\nif (!survivors.length) return [{ json: { __noCandidates: true } }];\nreturn survivors;"
       },
       "id": "8afa9415-a94e-4304-bfa5-db8fe7b3c5f5",
       "name": "Detect Duplicates",
@@ -1641,7 +1641,7 @@
       "typeVersion": 2,
       "position": [
         1568,
-        608
+        0
       ]
     },
     {
@@ -1673,8 +1673,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        2240,
-        768
+        224,
+        192
       ]
     },
     {
@@ -1702,8 +1702,8 @@
       "type": "@n8n/n8n-nodes-langchain.anthropic",
       "typeVersion": 1,
       "position": [
-        2464,
-        960
+        224,
+        576
       ],
       "credentials": {
         "anthropicApi": {
@@ -1721,8 +1721,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2816,
-        960
+        448,
+        576
       ]
     },
     {
@@ -1755,8 +1755,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        3040,
-        960
+        672,
+        576
       ]
     },
     {
@@ -1790,7 +1790,7 @@
       "typeVersion": 2.4,
       "position": [
         1792,
-        608
+        0
       ]
     },
     {
@@ -1800,8 +1800,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        2240,
-        288
+        0,
+        768
       ],
       "executeOnce": true
     },
@@ -1814,8 +1814,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6304,
-        560
+        1344,
+        384
       ]
     },
     {
@@ -1848,8 +1848,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        4160,
-        720
+        1344,
+        192
       ]
     },
     {
@@ -1864,8 +1864,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        4384,
-        528
+        1568,
+        192
       ],
       "retryOnFail": true,
       "maxTries": 2,
@@ -1891,8 +1891,8 @@
       "type": "n8n-nodes-base.html",
       "typeVersion": 1.2,
       "position": [
-        4608,
-        528
+        1792,
+        192
       ]
     },
     {
@@ -1904,8 +1904,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4832,
-        528
+        0,
+        384
       ]
     }
   ],
