@@ -1,3 +1,9 @@
+Current request (2026-11-18)
+
+The deadline reminder now lives inside Scholarship Tracker. The separate reminder export is deleted. Both jobs must run from the same trigger. Claude writes that merge spec. Grok does not architect unless Claude is not available or Ayodele says so.
+
+History: duplicate detection (done, see docs/changelog.md)
+
 Add duplicate detection to the scraper workflow, inserted right after “Build & Validate Link List” and before “Loop Over Items” (before any detail-page fetch, to avoid wasting cost on items we’ll discard anyway):
 
 Add a Google Sheets Read node pulling just the Link URL and Programme columns from the Ayodele Scholarship Tracker (one read for the whole run, not per item).

@@ -1,10 +1,10 @@
 # Scholarship Tracker Automation
 
-An n8n workflow that collects Masters-level scholarship opportunities from Scholarship Region and appends structured records to a Google Sheet. Undergraduate programmes are excluded.
+An n8n workflow that collects Masters-level scholarship opportunities from Scholarship Region, appends structured records to a Google Sheet, and reminds you before each deadline. Undergraduate programmes are excluded. One schedule trigger, `Daily at 09:00` Africa/Lagos, runs the scrape and then the reminders in the same execution.
 
 ## What it does
 
-1. A manual trigger starts a run.
+1. `Daily at 09:00` starts a scrape. When the scrape finishes, fails the listing fetch, or finds no new rows after dedup, `Scrape Pass Complete` runs the reminder pass once.
 2. The `Config` code node emits the Masters category URL.
 3. The listing scraper reads each post title and its actual link.
 4. `Build & Validate Link List` accepts likely funding opportunities, rejects undergraduate titles, obvious success stories, student profiles, and unrelated freebies, and deduplicates canonical URLs.
@@ -14,7 +14,7 @@ An n8n workflow that collects Masters-level scholarship opportunities from Schol
 
 ## Requirements
 
-- An n8n instance with the Code, HTTP Request, HTML, Anthropic, and Google Sheets nodes.
+- An n8n instance with the Code, HTTP Request, HTML, Anthropic, Google Sheets, Gmail, and Google Calendar nodes.
 - An Anthropic credential for `Message a model`.
 - A Google Sheets OAuth credential for `Append to Tracker`.
 - Access to the target spreadsheet configured in the workflow export.
@@ -39,11 +39,15 @@ The title rules are intentionally conservative. A new post format or an opportun
 
 ## Project files
 
-- `workflows/Scholarship Tracker.json` - importable scraper workflow export.
-- `workflows/Scholarship Deadline Reminder.json` - separate daily email and calendar reminder workflow export.
+- `workflows/Scholarship Tracker.json` - workflow export matching the one-trigger merge. Do not re-import it over live workflow `7F3B6BbU69BbQyBg`. The live canvas was updated in place and already has the credentials.
 - `scripts/codeCorrection.js` - synchronized copy of the scraper's `Clean AI Output & Merge` code for review/reference.
 - `docs/changelog.md` - dated record of workflow and documentation changes.
 - `docs/improvements.md` - completed improvements and follow-up ideas that need additional credentials or live sheet access.
+- `AGENTS.md` - project conventions, hard constraints, and the Claude / Grok role split.
+- `claude.md` - architect mailbox. Claude writes decisions here.
+- `grok.md` - implementer mailbox. Grok writes status here.
+- `.claude/` - agent contracts and the `/ship` command.
+- `.pipeline/` - working handoff for the current phase. Empty until a spec is accepted.
 
 ## Troubleshooting
 
@@ -55,6 +59,8 @@ The title rules are intentionally conservative. A new post format or an opportun
 
 ## Deadline reminders
 
-Import `workflows/Scholarship Deadline Reminder.json` as a separate workflow. Before activating it, confirm the tracker has `Last Reminder` and `Event ID` columns, create a `Scholarship Tracker` label in Gmail, then select Gmail, Google Calendar, and Google Sheets credentials. The workflow runs daily at 09:00 in the `Africa/Lagos` timezone and sends reminders to `bigsmartt@protonmail.com` at 30, 14, 7, 3, and 1 days before each deadline, recording the send date in `Last Reminder`. After each send, `Label Sent Reminder` applies the `Scholarship Tracker` Gmail label to the sent message. `Send Gmail Reminder` has `Append n8n Attribution` turned off. Calendar events are maintained for every active row with a valid deadline; the saved `Event ID` makes later runs update the existing event instead of duplicating it.
+Reminders run in the same execution as the scrape, after `Scrape Pass Complete`. Test a run by executing the `Daily at 09:00` node. That still sends real email and writes calendar events. The once-per-day and Event ID guards stay as they are.
+
+Before activating, confirm the tracker has `Last Reminder` and `Event ID` columns, create a `Scholarship Tracker` label in Gmail, then select Gmail, Google Calendar, and Google Sheets credentials. Workflow timezone is `Africa/Lagos`. `Prepare Reminders` treats today as `Africa/Lagos` and sends reminders to `bigsmartt@protonmail.com` at 30, 14, 7, 3, and 1 days before each deadline, recording the send date in `Last Reminder`. After each send, `Label Sent Reminder` applies the `Scholarship Tracker` Gmail label to the sent message. `Send Gmail Reminder` has `Append n8n Attribution` turned off. Calendar events are maintained for every active row with a valid deadline; the saved `Event ID` makes later runs update the existing event instead of duplicating it.
 
 The tracker writes `Link` as a `=HYPERLINK("…", "Apply")` formula for display, and `Link URL` as the same address in plain text. `Read Tracker Rows` sets Options > Output Formatting > General Formatting to `Formulas` (the read API has no direct `valueRenderOption` field; this is the nesting n8n expects). `Prepare Reminders` reads the URL from the `Link URL` column first and falls back to parsing the `Link` formula, accepting a bare `http(s)` address as a last resort. Rows are matched on `Programme` when writing back, because the `Link` cell never equals its plain URL. Write-back uses Cell Format `Let Google Sheets format` (`USER_ENTERED`) so dates stay as dates. If no URL can be recovered, the email shows a note instead of a broken button and the calendar description points back to the tracker.

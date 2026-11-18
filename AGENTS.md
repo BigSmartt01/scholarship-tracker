@@ -1,0 +1,88 @@
+---
+name: scholarship-tracker
+description: Project conventions and guardrails for the Scholarship Tracker n8n project. Read this before touching any file in this repo.
+---
+
+# Scholarship Tracker: Project Guide
+
+## What this project is
+
+An n8n automation that collects Masters-level scholarship opportunities from Scholarship Region, appends structured rows to a Google Sheet, and reminds Ayodele before each deadline. Undergraduate and PhD-only programmes are excluded. One workflow owns both jobs.
+
+## Stack
+
+- n8n, reached through the connected n8n MCP server
+- Google Sheets as the tracker
+- Gmail and Google Calendar for deadline reminders
+- Anthropic for the bounded AI steps already in the scraper (field fill and uncertain duplicate checks)
+
+## Data store
+
+Google Sheet: Ayodele Scholarship Tracker
+
+https://docs.google.com/spreadsheets/d/1kcvjyGnvpDDgvnTSDPb8uyd_cW8vm5J1JH6fyxjiRqA/edit
+
+Tab: `Sheet1` (`gid=0`).
+
+Headings the scraper writes: `Programme`, `University`, `Country`, `Field`, `Funding Type`, `Benefits`, `Degree Level`, `Eligibility Notes`, `Documents Required`, `Deadline`, `Status`, `Date Applied`, `Referees Contacted`, `Priority`, `Link`, `Link URL`.
+
+Reminder columns already used by the live nodes: `Last Reminder`, `Event ID`.
+
+`Link` is a `=HYPERLINK("…", "Apply")` formula. `Link URL` is the same address in plain text. Reminder write-back matches `Programme`, because the `Link` cell never equals its plain URL.
+
+Status dropdown: `Not Started`, `Researching`, `Documents in Progress`, `Submitted`, `Interview Stage`, `Accepted`, `Rejected`.
+
+Priority dropdown: `High`, `Medium`, `Low`.
+
+## Hard constraints
+
+- Masters only. Do not append Undergraduate, Bachelor's, or PhD-only rows. A category that includes Masters alongside PhD stays.
+- Run deterministic title, eligibility, and duplicate checks before any AI call. AI fills missing fields from a compact excerpt, and judges only the uncertain duplicate band.
+- Dropping an ineligible listing, a duplicate, or a non-Masters row is intentional. Do not copy the clean-energy rule that nothing may be dropped.
+- Unreachable detail pages are still appended through `Mark Unreachable`. Do not silently skip them unless a spec says so.
+- Status and Priority values must stay inside the sheet dropdowns.
+- Reminder email recipient stays `bigsmartt@protonmail.com` unless a spec changes it. Thresholds in the current code are 30, 14, 7, 3, and 1 days. Day math uses `Africa/Lagos`.
+- Build only what the current phase spec says. Do not implement ahead.
+- Do not re-import `workflows/Scholarship Tracker.json` over the live workflow `7F3B6BbU69BbQyBg` until a spec says the export is the source of truth. A re-import can drop credentials and any canvas edit that is not in the file.
+- Every agent that changes a workflow, script, or prompt must execute it and wait until that run finishes. A graph-only or JSON-only check is not verification. Use `execute_workflow` in `manual` mode, then `get_workflow_execution` until the status is success or error. Inspect the nodes the change was supposed to reach.
+- If a check needs Gmail, Calendar, Sheets, or another app the agent can reach through MCP, the agent checks it. If the agent cannot reach that app, ask Ayodele to confirm receipt, and wait for that answer before calling the work confirmed.
+- When a run is confirmed, append the result to `claude.md` so Claude can decide what is next, then commit every change and push `main`. Do not leave a confirmed run uncommitted.
+
+## Roles
+
+- Architect: Claude. Writes the phase spec under `docs/` and the decisions in `claude.md`. Does not implement.
+- Implementer: Grok. Builds exactly what `.pipeline/spec.md` scopes after Ayodele accepts it. Does not redesign and does not answer open questions.
+- Grok assumes the architect role only when Claude is not available, or when Ayodele says so in the current session. Otherwise Grok does not write the spec, does not choose the merge design, and does not fill OPEN QUESTIONS.
+- Claude is the architect and the advisor for architectural calls and risky second opinions. Routine coding decisions (names, n8n expression syntax, a straightforward IF wire) stay with the implementer. Use `get_workflow_sdk_reference` and `get_workflow_best_practices` for those. Do not ask Claude to make them.
+
+Ayodele passes `claude.md` between sessions. Grok writes every finding and reply for Claude in `claude.md` in the same turn, labeled with the date and `From: Grok`. A chat-only reply does not count. Keep Claude's earlier text in the file. Append. Do not replace it. `grok.md` can hold a short implementer status, and it is not a substitute for the reply in `claude.md`. Durable rules belong in this file and in the phase spec, not only in the mailbox.
+
+## Four-agent pipeline (`.claude/`, `.pipeline/`)
+
+- Roles: planner (architect, Claude) then coder (implementer, Grok) then tester then reviewer (read-only gate). Contracts live in `.claude/agents/*.md`. Run one phase with `.claude/commands/ship.md`.
+- Handoffs flow through `.pipeline/spec.md`, then `changes.md`, then `test-results.md`, then `review.md`. Confirm each file exists before starting the next stage.
+- Tester executes the live workflow through MCP and records the execution id, node path, and Pass/Fail. Tester never patches implementation. Reviewer never edits, ends with `Verdict: SHIP | NEEDS WORK | BLOCK`, and never merges. After a confirmed SHIP, Grok commits and pushes.
+- `docs/phase*.md` is the durable spec. `.pipeline/spec.md` is the working copy. On conflict the docs file wins. Clear `.pipeline/` working files between phases.
+
+## Process
+
+1. Architecture and phase specs are written by Claude and dropped into this repo as markdown under `docs/`.
+2. Grok implements exactly what the current spec scopes, nothing more, then executes the live workflow and waits for the run to finish.
+3. Update `docs/changelog.md` on every meaningful change in the same turn. Do not create a second changelog. Record what changed, where it lives, failures reversed, and assumptions.
+4. After the run is confirmed, append the evidence to `claude.md`, a short status to `grok.md`, then commit all changes and push. If Gmail or another app is involved and MCP cannot see it, ask Ayodele to check that app and wait for the answer.
+
+## Tool use rule
+
+If you have access to a tool that can complete a step, use it. Do not tell Ayodele to do it manually when you have the access to do it yourself. Only fall back to asking after a real access or permission error, and say what you attempted and what failed.
+
+## Naming conventions
+
+snake_case for new file names, folder names, and workflow variables. Leave existing workflow JSON names as they are.
+
+## Writing style (changelog entries, commit messages, captions)
+
+No em dashes or long dashes. Avoid stock phrases. Keep it plain, direct, and specific.
+
+## Inbox
+
+`prompt.txt` is the standing inbox. Ayodele pastes n8n node JSON and test notes there. Agents read it rather than asking for a retype.

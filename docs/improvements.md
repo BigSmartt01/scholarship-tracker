@@ -12,7 +12,11 @@
 
 ### Deadline reminders
 
-Completed in `workflows/Scholarship Deadline Reminder.json`: a daily workflow emails at 30, 14, 7, 3, and 1 days before the deadline, tracks the last reminder date, and creates or updates calendar events using a stored event ID. It also labels sent Gmail messages. Connect the Gmail, Google Calendar, and Google Sheets credentials and confirm the `Last Reminder` and `Event ID` columns before activation.
+Built into the Scholarship Tracker workflow. `Daily at 09:00` runs the scrape, then `Scrape Pass Complete` runs reminders once. Connect the Gmail, Google Calendar, and Google Sheets credentials and confirm the `Last Reminder` and `Event ID` columns before activation.
+
+### Duplicate full-sheet reads
+
+`Read Existing Rows` (scrape duplicate screen) and `Read Tracker Rows` (reminders) both read `Sheet1` in full. Left as two nodes on purpose in the one-trigger merge. A later phase can fold them if the extra read starts to matter.
 
 ### Existing-row deduplication
 

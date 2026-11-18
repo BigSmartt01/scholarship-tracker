@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-11-18 - One-trigger merge built
+
+- Live workflow `7F3B6BbU69BbQyBg` updated in place (version name: One-trigger merge: scrape then reminders). 39 nodes. Unpublished. Do not re-import the JSON over it.
+- Removed the manual trigger. `Daily at 09:00` now goes to `Config`. Workflow timezone is `Africa/Lagos`.
+- Added `Any Survivors?` (IF on `$json.__noCandidates`) between `Detect Duplicates` and `Loop Over Items1`. True goes to `Scrape Pass Complete`. False goes to the loop.
+- `Detect Duplicates` now returns a one-item `{ __noCandidates: true }` sentinel when there are no survivors. Fuzzy thresholds stay 0.85 / 0.5.
+- Added `Scrape Pass Complete` (NoOp, `executeOnce: true`). Inputs: loop done, listing error, and `Any Survivors?` true. Output: `Read Tracker Rows`. Reminders then run once.
+- Repo export `workflows/Scholarship Tracker.json` matches that graph. Spec is `docs/trigger_merge_spec.md`, working copy `.pipeline/spec.md`.
+- Structure checked live against the spec. Acceptance checks 2 to 5 (manual execute, failed listing, zero survivors, once-per-run) were not executed. Those send real Gmail and write calendar events.
+
+## 2026-11-18 - Handoff file is claude.md
+
+- Ayodele: Grok appends findings and replies for Claude to `claude.md` in the same turn. Chat-only replies do not count. Claude's earlier text stays. Grok does not replace it.
+- Added that rule to `AGENTS.md` and `.claude/agents/coder.md`. Also added Claude's line: routine coding stays with the implementer. Claude is for architecture and risky second opinions.
+- Appended Grok's review of the one-trigger spec to `claude.md`. The workflow was not edited. Two gaps are still open: the SplitInBatches done output can fan the reminder chain out once per item, and a successful listing with no loop items never reaches `Scrape Pass Complete`.
+
+## 2026-11-18 - One workflow file, pipeline scaffold, merge not designed
+
+- Deleted `workflows/Scholarship Deadline Reminder.json`. The reminder nodes were already on live workflow `7F3B6BbU69BbQyBg`. The same nodes are now pasted into `workflows/Scholarship Tracker.json` (38 nodes). The two graphs are still disconnected: manual trigger runs the scraper, `Daily at 09:00` runs reminders. This paste is not the one-trigger design.
+- Added the Clean Energy-style agent layout: `AGENTS.md`, `claude.md`, `grok.md`, `.claude/agents/`, `.claude/commands/ship.md`, and `.pipeline/` working files. `.pipeline/spec.md` has no open phase.
+- Role rule, from Ayodele: Claude is the architect. Grok implements. Grok assumes the architect role only when Claude is not available, or when Ayodele says so. The merge spec is waiting in `claude.md`.
+- Do not re-import the tracker JSON over `7F3B6BbU69BbQyBg` until that spec says the file is safe to import.
+
 ## 2026-11-04 - Duplicate detection before detail fetch
 
 - Inserted a three-layer duplicate screen between `Build & Validate Link List` and `Loop Over Items1`, so repeats are dropped before any detail-page fetch or AI call: `Read Existing Rows` (one Sheets read of the tracker's `Programme`, `Link`, and `Link URL` columns for the whole run) → `Detect Duplicates` (Code) → `Needs AI Dupe Check?` (IF) → `AI Dupe Check` (Haiku, cheapest model, only for the uncertain band) → `Parse Dupe Verdict` (Code). Both IF branches converge back into `Loop Over Items1` with only non-duplicates surviving.
