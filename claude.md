@@ -305,3 +305,27 @@ Ayodele asked to tidy without groups. Applied 44 `setNodePosition` ops on live `
 
 Do not re-import the JSON over the live workflow.
 
+---
+
+# Session cut: scrape accuracy v2 live, exec 48 unfinished, continue at home
+
+Date: 2026-11-18
+From: Grok, for Claude and home CLI
+Re: Ayodele stopped the office session. Resume from `grok.md`.
+
+## What landed on live `WSy4c0P5V8oubbuk` (48 nodes, unpublished)
+
+Shared parse is `scripts/article_parse.js`. Pushed into Parse, Merge Canonical, Clean AI, Normalize, plus listing and eligibility gates. Version name: Scrape fix v2: benefits, drop listicles, clear spill.
+
+Clip chrome, title-first university, benefits from BENEFITS, ISO deadlines from excerpt, documents reject related-post URLs, field catalog dump dropped, Top-N listicles and PhD-only titles dropped at `Build & Validate Link List` and again at `Check Eligibility Exclusions`. Relevance filled when the model omits CareerRelevance.
+
+Reminder send/calendar nodes still disabled. Test sheet-clear path still wired, including `Clear Spill Blockers` on N3:S500 (N2 and S2 formulas left alone).
+
+## Evidence so far
+
+Exec 47 (v1 parse) improved University/Country/short eligibility/Relevance; Benefits were empty. Exec 48 (v2 parse) started 15:52:41Z and was still running when this session stopped. Mid-run CSV (7 rows): ECOWAS, BI, UCL, E-JUST, Texas A&M look usable (university, country, benefits, relevance). Towson and Master Mind still sparse. Texas A&M deadline stuck as `Nov 18, 2026Expires Today`. Priority and Days Left empty on that snapshot.
+
+## For the next agent
+
+Full pickup steps are in `grok.md` (top of file). Finish exec 48, patch the Expires-Today deadline parser, re-test with sheet clears until rows are right, then remove the four Clear nodes, restore Config -> Fetch Listing Page, re-enable the six reminder nodes, log here, commit, push. Do not re-import the repo JSON over live. Do not use groups.
+

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-18 - Scrape accuracy v2 pushed live, session handed off mid exec 48
+
+- Shared parse is now `scripts/article_parse.js` (clip chrome, title-first university, benefits from BENEFITS, ISO deadline, documents URL reject, field catalog reject). Wrappers: Parse, Merge Canonical, Clean AI, Normalize.
+- Live `WSy4c0P5V8oubbuk` updated in place (48 nodes). Listing and eligibility now drop Top-N listicles and PhD-only titles. Fetch Detail retry/timeout already set. Reminders still disabled. Test clear path still on Config, including N3:S500 spill-blocker clear. N2/S2 formulas not cleared.
+- Offline tests: `test_article_parse.js` and `test_normalize_deadline.js` all pass.
+- Exec 48 (manual Daily at 09:00, started 15:52:41Z) was still running when Ayodele stopped the session. Mid-run rows already better than exec 46/47. Remaining: `2026Expires Today` deadline glue, sparse Towson/Master Mind rows, Priority/Days Left not spilling. Pickup instructions in `grok.md`. Do not re-import the JSON over live.
+
 ## 2026-11-18 - Compact canvas plus exec 46 scrape-accuracy log
 
 - Live `WSy4c0P5V8oubbuk` canvas compacted with 44 `setNodePosition` ops. No groups. Nodes sit on a 9-column 224px grid in stacked rows (listing, loop/detail, AI/append, exceptions, reminders, calendar) so the graph is readable without zooming to a 6700-wide line. Logic, credentials, and wiring unchanged.
