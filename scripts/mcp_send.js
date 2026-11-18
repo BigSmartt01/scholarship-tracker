@@ -29,10 +29,35 @@ async function main() {
     },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: tool, arguments: params } }),
   });
-  const text = await res.text();
-  const line = text.split('\n').find((l) => l.startsWith('data: '));
-  if (!line) throw new Error('no SSE data line in response, status=' + res.status);
-  const payload = JSON.parse(line.slice(6));
+  const file = outPath || path.join(fs.mkdtempSync(path.join(require('os').tmpdir(), 'mcp-')), 'resp.txt');
+  const ws = fs.createWriteStream(file);
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = '';
+  let doneLine = null;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (value) {
+      ws.write(value);
+      buf += dec.decode(value, { stream: true });
+      const idx = buf.indexOf('\n');
+      if (idx >= 0 && !doneLine) {
+        const line = buf.slice(0, idx);
+        if (line.startsWith('data: ')) doneLine = line.slice(6);
+      }
+    }
+    if (done) break;
+  }
+  ws.end();
+  await new Promise((r) => ws.on('finish', r));
+  if (!doneLine) {
+    // Fall back: re-read saved file for the data line
+    const saved = fs.readFileSync(file, 'utf8');
+    const line = saved.split('\n').find((l) => l.startsWith('data: '));
+    if (!line) throw new Error('no SSE data line in response, status=' + res.status + ' saved=' + file);
+    doneLine = line.slice(6);
+  }
+  const payload = JSON.parse(doneLine);
   if (payload.error) {
     console.error('MCP ERROR: ' + JSON.stringify(payload.error).slice(0, 2000));
     process.exit(1);

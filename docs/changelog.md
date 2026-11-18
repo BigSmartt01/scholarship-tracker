@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-18 - Home instance fixed by Claude Desktop, repo synced read-only
+
+- Home `7F3B6BbU69BbQyBg` is now the fixed implementation (44 nodes, version 24cfe011, updated 21:15:02Z). Claude Desktop fixed it, including the sheet. Local changes here do not touch n8n.
+- Fixed on live before snapshot: `Fetch Canonical Page` now has retryOnFail, maxTries 2, wait 1500, alwaysOutputData, onError continueRegularOutput. Exec 18 had hard-failed on a single canonical 404 because those flags were missing.
+- Test clear path removed from live: Config goes straight to Fetch Listing Page again. Node count dropped from 48 to 44.
+- Synced `workflows/Scholarship Tracker (Home).json` from live (new file, local envelope only, n8n ids stripped). Node code matches repo packs byte-for-byte on Parse, Clean AI, Merge Canonical, Normalize, Message a model. Known live-side formatting only: `Build & Validate Link List` and `Check Eligibility Exclusions` have no indent and use a literal curly apostrophe instead of the escaped form; `Append to Tracker` keeps the `Priority` column mapping and schema while the office repo copy drops them. Functionally the same.
+- Live home still has the `Reminders` canvas group and the six reminder nodes disabled, and `Any Survivors?` true-branch still points at `Loop Over Items1` (needs rewire to the loop). Left as-is on n8n. Next features come from Claude Desktop.
+
 ## 2026-11-18 - Scrape accuracy v2 pushed live, session handed off mid exec 48
 
 - Shared parse is now `scripts/article_parse.js` (clip chrome, title-first university, benefits from BENEFITS, ISO deadline, documents URL reject, field catalog reject). Wrappers: Parse, Merge Canonical, Clean AI, Normalize.
