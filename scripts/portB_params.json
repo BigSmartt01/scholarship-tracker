@@ -1,0 +1,178 @@
+{
+ "workflowId": "7F3B6BbU69BbQyBg",
+ "versionName": "Home port 7: test clear path",
+ "versionDescription": "Add test-only sheet clear nodes between Config and Fetch Listing Page.",
+ "skillsUsed": [],
+ "operations": [
+  {
+   "type": "addNode",
+   "node": {
+    "name": "Clear Data A-M",
+    "type": "n8n-nodes-base.googleSheets",
+    "typeVersion": 4.5,
+    "position": [
+     144,
+     96
+    ],
+    "parameters": {
+     "resource": "sheet",
+     "operation": "clear",
+     "documentId": {
+      "__rl": true,
+      "value": "1kcvjyGnvpDDgvnTSDPb8uyd_cW8vm5J1JH6fyxjiRqA",
+      "mode": "id"
+     },
+     "sheetName": {
+      "__rl": true,
+      "value": "gid=0",
+      "mode": "list",
+      "cachedResultName": "Sheet1"
+     },
+     "clear": "specificRange",
+     "range": "A2:M500"
+    },
+    "credentials": {
+     "googleSheetsOAuth2Api": {
+      "id": "L5fCRi9sL44LPgms",
+      "name": "Google Sheets account"
+     }
+    }
+   }
+  },
+  {
+   "type": "addNode",
+   "node": {
+    "name": "Clear Data O-R T",
+    "type": "n8n-nodes-base.googleSheets",
+    "typeVersion": 4.5,
+    "position": [
+     368,
+     96
+    ],
+    "parameters": {
+     "resource": "sheet",
+     "operation": "clear",
+     "documentId": {
+      "__rl": true,
+      "value": "1kcvjyGnvpDDgvnTSDPb8uyd_cW8vm5J1JH6fyxjiRqA",
+      "mode": "id"
+     },
+     "sheetName": {
+      "__rl": true,
+      "value": "gid=0",
+      "mode": "list",
+      "cachedResultName": "Sheet1"
+     },
+     "clear": "specificRange",
+     "range": "O2:R500"
+    },
+    "credentials": {
+     "googleSheetsOAuth2Api": {
+      "id": "L5fCRi9sL44LPgms",
+      "name": "Google Sheets account"
+     }
+    }
+   }
+  },
+  {
+   "type": "addNode",
+   "node": {
+    "name": "Clear Relevance T",
+    "type": "n8n-nodes-base.googleSheets",
+    "typeVersion": 4.5,
+    "position": [
+     592,
+     96
+    ],
+    "parameters": {
+     "resource": "sheet",
+     "operation": "clear",
+     "documentId": {
+      "__rl": true,
+      "value": "1kcvjyGnvpDDgvnTSDPb8uyd_cW8vm5J1JH6fyxjiRqA",
+      "mode": "id"
+     },
+     "sheetName": {
+      "__rl": true,
+      "value": "gid=0",
+      "mode": "list",
+      "cachedResultName": "Sheet1"
+     },
+     "clear": "specificRange",
+     "range": "T2:T500"
+    },
+    "credentials": {
+     "googleSheetsOAuth2Api": {
+      "id": "L5fCRi9sL44LPgms",
+      "name": "Google Sheets account"
+     }
+    }
+   }
+  },
+  {
+   "type": "addNode",
+   "node": {
+    "name": "Clear Spill Blockers",
+    "type": "n8n-nodes-base.googleSheets",
+    "typeVersion": 4.5,
+    "position": [
+     816,
+     96
+    ],
+    "parameters": {
+     "resource": "sheet",
+     "operation": "clear",
+     "documentId": {
+      "__rl": true,
+      "value": "1kcvjyGnvpDDgvnTSDPb8uyd_cW8vm5J1JH6fyxjiRqA",
+      "mode": "id"
+     },
+     "sheetName": {
+      "__rl": true,
+      "value": "gid=0",
+      "mode": "list",
+      "cachedResultName": "Sheet1"
+     },
+     "clear": "specificRange",
+     "range": "N3:S500"
+    },
+    "credentials": {
+     "googleSheetsOAuth2Api": {
+      "id": "L5fCRi9sL44LPgms",
+      "name": "Google Sheets account"
+     }
+    }
+   }
+  },
+  {
+   "type": "removeConnection",
+   "source": "Config",
+   "target": "Fetch Listing Page"
+  },
+  {
+   "type": "addConnection",
+   "source": "Config",
+   "target": "Clear Data A-M"
+  },
+  {
+   "type": "addConnection",
+   "source": "Clear Data A-M",
+   "target": "Clear Data O-R T"
+  },
+  {
+   "type": "addConnection",
+   "source": "Clear Data O-R T",
+   "target": "Clear Relevance T"
+  },
+  {
+   "type": "addConnection",
+   "source": "Clear Relevance T",
+   "target": "Clear Spill Blockers"
+  },
+  {
+   "type": "addConnection",
+   "source": "Clear Spill Blockers",
+   "target": "Fetch Listing Page"
+  }
+ ]
+}
