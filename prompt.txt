@@ -1,15 +1,70 @@
-Current request (2026-11-18)
+Okay, it works now
+I can see new rows being appended into the sheets, but there is a bigger issue
 
-The deadline reminder now lives inside Scholarship Tracker. The separate reminder export is deleted. Both jobs must run from the same trigger. Claude writes that merge spec. Grok does not architect unless Claude is not available or Ayodele says so.
+These columns are all empty; University, Country, Field, Benefits, Documents Required. The dates in the "Deadline" isn't consistent too
+See examples:-
+--------------------------
+Deadline
+December 15, 2026
+2026-11-15
+December 8, 2026
+December 31, 2026
+2026-12-08
+December 15, 2026
+2027-01-15
 
-History: duplicate detection (done, see docs/changelog.md)
+2026-12-08
 
-Add duplicate detection to the scraper workflow, inserted right after “Build & Validate Link List” and before “Loop Over Items” (before any detail-page fetch, to avoid wasting cost on items we’ll discard anyway):
 
-Add a Google Sheets Read node pulling just the Link URL and Programme columns from the Ayodele Scholarship Tracker (one read for the whole run, not per item).
-Add a Code node implementing three checks in order: (a) exact match on Link URL → drop if found; (b) for survivors, normalize titles (strip years, “| Fully Funded”, punctuation, lowercase) and compute word-overlap similarity (Jaccard or Dice coefficient) against all existing Programme values → auto-drop if max similarity ≥ 0.85, auto-keep if max similarity < 0.5; (c) for the middle band (0.5–0.85), attach the closest-matching existing title and set a flag needsAiDupeCheck: true.
-Add an IF node on needsAiDupeCheck. False → continue straight to Loop Over Items unchanged. True → a single AI call (use the cheapest available model, this is a simple binary classification) asking whether the candidate title and the closest-matching existing title describe the same scholarship, then a Code node parsing the yes/no and dropping on “yes”.
-Both branches converge back into the existing Loop Over Items with only non-duplicate candidates surviving.
-Log how many items were dropped at each layer (exact/fuzzy/AI) to the console for visibility, and update CHANGELOG.md.
+February 28, 2027
 
-After building, test against the current sheet contents (which already has 20+ rows) by re-running the scraper on the same listing page and confirming zero new duplicate rows get appended, with a summary of how many were caught at each layer.
+
+January 13, 2027
+November 17, 2026
+December 8, 2026
+--------------------------
+
+its still running the scrapings, so i guess thats why columns on Priority, Days Left haven't been appended
+Also out of the current 20 rows, i only saw one 0.5 tab relevance, thats all
+the rest is blank
+
+
+What changed??? because all these columns were all properly filtered before we started this phase2&phase3 - you should fix it!!!
+
+Even the Programme carries "| Fully Funded"  which i though we got rid of, already
+like the filtering it just weird, what the fuck did you do!!!!
+
+
+Eligibility Notes Keeps showing two words only:
+See example:-
+---------------
+All Countries
+All Countries
+Developing Countries
+West African Countries
+Commonwealth Countries
+Developing Countries
+All Countries
+
+Commonwealth Countries
+
+
+All Countries
+
+
+Commonwealth Countries
+African Countries
+Commonwealth Countries
+African Countries
+All Countries
+All Countries
+All Countries
+All Countries
+All Countries
+All Countries
+All African Countries
+
+
+All Countries
+All Countries
+--------------------------------

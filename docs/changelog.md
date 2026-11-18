@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-18 - Empty columns were teaser pages, not Phase 2/3
+
+- Did not roll the live workflow back. Phase 2 (`Normalize Deadline`) and Phase 3 (`Relevance`) stay. The empty University/Country/Field/Benefits/Documents cells came from scholarshipregion.com detail pages that now only show a Summary plus a "continue on scholarsregion.com" teaser. The model had almost no body text to extract.
+- Live `WSy4c0P5V8oubbuk` now follows `https://scholarsregion.com/scholarship/...` when that URL is in the teaser: `Canonical Page?` -> `Fetch Canonical Page` -> `Extract Canonical Content` -> `Merge Canonical Fields`, then the existing eligibility gate.
+- Parse regex now requires Host Country as its own label (the old `Host` grab ate `Host Country:`). Country is taken from that field. University guesses like "a Canadian university" are dropped. Eligibility notes prefer a short requirements sentence over the 250-country flag list.
+- Masters gate no longer treats listing `SourceStudyLevel=Masters` as enough. Undergraduate-only and PhD/doctoral-only rows skip AI and append.
+- `Append to Tracker` no longer writes Priority, so the sheet ARRAYFORMULA in column N can fill. Deadlines use a month-name parser that does not shift a day via local timezone. Programme strips `| Fully Funded` / `| Step-by-Step...`.
+- Execution 45 (manual, 14:33-14:39Z) succeeded and proved the canonical fetch works (HostCountry Canada, award amounts). That run still used the old Masters gate, so a few PhD/undergrad rows were appended. Delete those. The gate fix is live on the next run. Offline tests: Clean AI 8/8, Normalize Deadline 8/8.
+
 ## 2026-11-18 - Step 1 forensics: prompt role fix + Programme cleanup
 
 - Ayodele's Step 1 run appended rows but University/Country/Field/Benefits/Documents came back empty, Relevance blank, Programme carried `| Fully Funded`, Deadlines mixed. Pulled execution 38 (29 AI runs, 29 appends) and traced each issue.

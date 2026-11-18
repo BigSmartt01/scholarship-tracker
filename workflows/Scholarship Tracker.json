@@ -1,6 +1,940 @@
 {
   "name": "Scholarship Tracker",
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "timezone": "Africa/Lagos"
+  },
+  "tags": [
+    {
+      "id": "8kPZrGDAvIxSUl67",
+      "name": "scholarship-tracker"
+    },
+    {
+      "id": "MuoveFyC4qgOvvT8",
+      "name": "Youtube"
+    },
+    {
+      "id": "dTppxZX63lo4k1ER",
+      "name": "n8n"
+    }
+  ],
+  "connections": {
+    "Read Tracker Rows": {
+      "main": [
+        [
+          {
+            "node": "Prepare Reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Reminders": {
+      "main": [
+        [
+          {
+            "node": "Email Reminder Due?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Calendar Event Missing?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Reminder Due?": {
+      "main": [
+        [
+          {
+            "node": "Send Gmail Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Gmail Reminder": {
+      "main": [
+        [
+          {
+            "node": "Label Sent Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendar Event Missing?": {
+      "main": [
+        [
+          {
+            "node": "Create Calendar Event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Calendar Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Calendar Event": {
+      "main": [
+        [
+          {
+            "node": "Save Calendar Event ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Calendar Event": {
+      "main": [
+        [
+          {
+            "node": "Save Calendar Event ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Label Sent Reminder": {
+      "main": [
+        [
+          {
+            "node": "Mark Reminder Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append to Tracker": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Clean AI Output & Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items1": {
+      "main": [
+        [
+          {
+            "node": "Scrape Pass Complete",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Needs AI Dupe Check?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Fetch Listing Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Listing Page": {
+      "main": [
+        [
+          {
+            "node": "Listing Fetch Failed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listing Fetch Failed?": {
+      "main": [
+        [
+          {
+            "node": "Log Listing Error (stop here)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract Titles & Links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Titles & Links": {
+      "main": [
+        [
+          {
+            "node": "Build & Validate Link List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build & Validate Link List": {
+      "main": [
+        [
+          {
+            "node": "Read Existing Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Detail Page": {
+      "main": [
+        [
+          {
+            "node": "Detail Fetch Failed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detail Fetch Failed?": {
+      "main": [
+        [
+          {
+            "node": "Mark Unreachable",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract Detail Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Detail Content": {
+      "main": [
+        [
+          {
+            "node": "Parse Summary Fields (Regex)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Eligibility Exclusions": {
+      "main": [
+        [
+          {
+            "node": "Masters Programme?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still Eligible?": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Not Eligible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Masters Programme?": {
+      "main": [
+        [
+          {
+            "node": "Still Eligible?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Existing Rows": {
+      "main": [
+        [
+          {
+            "node": "Detect Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs AI Dupe Check?": {
+      "main": [
+        [
+          {
+            "node": "AI Dupe Check",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Detail Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Dupe Check": {
+      "main": [
+        [
+          {
+            "node": "Parse Dupe Verdict",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Dupe Verdict": {
+      "main": [
+        [
+          {
+            "node": "AI Says Dupe?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Says Dupe?": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Detail Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detect Duplicates": {
+      "main": [
+        [
+          {
+            "node": "Any Survivors?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any Survivors?": {
+      "main": [
+        [
+          {
+            "node": "Scrape Pass Complete",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Listing Error (stop here)": {
+      "main": [
+        [
+          {
+            "node": "Scrape Pass Complete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily at 09:00": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scrape Pass Complete": {
+      "main": [
+        [
+          {
+            "node": "Read Tracker Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean AI Output & Merge": {
+      "main": [
+        [
+          {
+            "node": "Normalize Deadline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Unreachable": {
+      "main": [
+        [
+          {
+            "node": "Normalize Deadline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Not Eligible": {
+      "main": [
+        [
+          {
+            "node": "Normalize Deadline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Deadline": {
+      "main": [
+        [
+          {
+            "node": "Append to Tracker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Summary Fields (Regex)": {
+      "main": [
+        [
+          {
+            "node": "Canonical Page?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Canonical Page?": {
+      "main": [
+        [
+          {
+            "node": "Fetch Canonical Page",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check Eligibility Exclusions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Canonical Page": {
+      "main": [
+        [
+          {
+            "node": "Extract Canonical Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Canonical Content": {
+      "main": [
+        [
+          {
+            "node": "Merge Canonical Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Canonical Fields": {
+      "main": [
+        [
+          {
+            "node": "Check Eligibility Exclusions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
   "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "15b99d30-2fa7-4ef7-bd78-e77a162a5f44",
+      "name": "Daily at 09:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1kcvjyGnvpDDgvnTSDPb8uyd_cW8vm5J1JH6fyxjiRqA",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1kcvjyGnvpDDgvnTSDPb8uyd_cW8vm5J1JH6fyxjiRqA/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "48dd5d55-db2b-4127-9e90-0312e7e9791a",
+      "name": "Read Tracker Rows",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2528,
+        288
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Ia6UgjmsVTnLUQCP",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const now = new Date();\nconst today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);\nconst thresholds = new Set([30, 14, 7, 3, 1]);\nfunction isoDate(value) {\n  if (value == null || value === '') return null;\n  if (typeof value === 'number' && value > 20000) { const d = new Date(Date.UTC(1899, 11, 30) + value * 86400000); return d.toISOString().slice(0, 10); }\n  const s = String(value).trim();\n  if (/^\\d{5}(\\.\\d+)?$/.test(s)) { const d = new Date(Date.UTC(1899, 11, 30) + Number(s) * 86400000); return d.toISOString().slice(0, 10); }\n  let m = s.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;\n  m = s.match(/^(\\d{1,2})[/. -](\\d{1,2})[/. -](\\d{4})$/);\n  if (m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;\n  const d = new Date(s); return Number.isNaN(d.valueOf()) ? null : d.toISOString().slice(0, 10);\n}\nfunction plainLink(value) {\n  const s = String(value == null ? '' : value).trim();\n  if (!s) return '';\n  const formula = s.match(/^=?\\s*HYPERLINK\\s*\\(\\s*(?:\"((?:[^\"]|\"\")*)\"|'((?:[^']|'')*)')/i);\n  if (formula) {\n    const raw = formula[1] != null ? formula[1].replace(/\"\"/g, '\"') : formula[2].replace(/''/g, \"'\");\n    return raw.trim();\n  }\n  if (/^https?:\\/\\//i.test(s)) return s;\n  if (/^www\\./i.test(s)) return 'https://' + s;\n  const embedded = s.match(/https?:\\/\\/[^\\s\"'<>]+/i);\n  return embedded ? embedded[0] : '';\n}\nreturn $input.all().flatMap(({ json }) => {\n  const status = String(json.Status || '').trim().toLowerCase();\n  if (status === 'accepted' || status === 'rejected') return [];\n  const deadlineIso = isoDate(json.Deadline);\n  if (!deadlineIso) return [];\n  const dayDiff = Math.round((Date.parse(deadlineIso + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86400000);\n  const lastSent = isoDate(json['Last Reminder']);\n  const eventId = String(json['Event ID'] || '').trim();\n  const linkUrlCell = json['Link URL'] != null && String(json['Link URL']).trim() !== ''\n    ? String(json['Link URL']).trim()\n    : plainLink(json.Link);\n  const applyUrl = linkUrlCell;\n  const description = [\n    'Scholarship: ' + String(json.Programme || '').trim(),\n    'Deadline: ' + String(json.Deadline || '').trim(),\n    'Status: ' + String(json.Status || 'Not Started').trim(),\n    applyUrl ? 'Apply here: ' + applyUrl : 'Open your tracker for the application link.'\n  ].join('\\n');\n  return [{\n    json: {\n      ...json,\n      rawLink: json.Link,\n      Link: applyUrl || String(json.Link || '').trim(),\n      applyUrl: applyUrl || String(json.Link || '').trim(),\n      calendarDescription: description,\n      deadlineIso,\n      deadlineEndIso: new Date(Date.parse(deadlineIso + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10),\n      todayIso: today,\n      daysUntilDeadline: dayDiff,\n      sendEmail: thresholds.has(dayDiff) && lastSent !== today,\n      calendarAction: eventId ? 'update' : 'create',\n      calendarEventId: eventId\n    }\n  }];\n});"
+      },
+      "id": "e54db604-5e8d-4b42-8d54-180cfd0b70de",
+      "name": "Prepare Reminders",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2816,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.sendEmail }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "17a0b6e4-8d39-42ff-93ab-c3bc124b07c1",
+      "name": "Email Reminder Due?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3040,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "bigsmartt@protonmail.com",
+        "subject": "=[{{ $json.daysUntilDeadline }} DAYS LEFT] {{ $json.Programme }}",
+        "message": "={{ (() => {\n  const esc = (value) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;').replace(/'/g, '&#39;');\n  const programme = esc($json.Programme);\n  const link = esc($json.applyUrl || $json['Link URL'] || '');\n  const deadline = esc($json.Deadline);\n  const status = esc($json.Status || 'Not Started');\n  const days = Number($json.daysUntilDeadline);\n  const remaining = days === 1 ? '1 day remaining' : `${days} days remaining`;\n  const action = link\n    ? '<a href=\"' + link + '\" style=\"display:inline-block;background:#1769aa;color:#ffffff;text-decoration:none;font-weight:700;padding:13px 20px;border-radius:7px;\">View scholarship and application details</a>' +\n      '<p style=\"margin:14px 0 0;font-size:13px;color:#64748b;line-height:1.6;\">If the button does not open, paste this link into your browser:<br><span style=\"color:#1769aa;word-break:break-all;\">' + link + '</span></p>'\n    : '<p style=\"margin:0;color:#9a4d00;line-height:1.6;\">No application link is saved for this row yet. Open your tracker to add one before applying.</p>';\n  return '<div style=\"margin:0;background:#f3f6fa;padding:28px 12px;font-family:Arial,Helvetica,sans-serif;color:#1f2937;\">' +\n    '<table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #dbe3ed;border-radius:12px;overflow:hidden;\">' +\n    '<tr><td style=\"background:#12304a;padding:24px 30px;color:#ffffff;\"><div style=\"font-size:13px;letter-spacing:1.2px;text-transform:uppercase;color:#b8d8f2;\">Scholarship Tracker</div><div style=\"font-size:24px;font-weight:700;margin-top:8px;\">Deadline reminder</div></td></tr>' +\n    '<tr><td style=\"padding:28px 30px;\"><p style=\"margin:0 0 12px;font-size:16px;\">Hello,</p><p style=\"margin:0 0 22px;color:#475569;line-height:1.6;\">This scholarship deadline is coming up. Review the details and make sure your application is ready.</p>' +\n    '<div style=\"display:inline-block;background:#fff4e5;color:#9a4d00;border-radius:20px;padding:8px 14px;font-size:14px;font-weight:700;margin-bottom:18px;\">' + esc(remaining) + '</div>' +\n    '<h1 style=\"font-size:22px;line-height:1.35;color:#12304a;margin:0 0 20px;\">' + programme + '</h1>' +\n    '<table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"border-collapse:collapse;margin-bottom:22px;\">' +\n    '<tr><td style=\"padding:11px 0;border-bottom:1px solid #e7edf3;color:#64748b;width:130px;\">Deadline</td><td style=\"padding:11px 0;border-bottom:1px solid #e7edf3;font-weight:600;\">' + deadline + '</td></tr>' +\n    '<tr><td style=\"padding:11px 0;color:#64748b;\">Tracker status</td><td style=\"padding:11px 0;font-weight:600;\">' + status + '</td></tr></table>' +\n    action +\n    '<p style=\"margin:24px 0 0;color:#475569;line-height:1.6;\">Check the official page for the latest requirements and submit before the deadline. If you have already applied, update the scholarship status in your tracker.</p>' +\n    '<p style=\"margin:24px 0 0;line-height:1.6;\">Regards,<br><strong>Scholarship Tracker.</strong></p></td></tr>' +\n    '<tr><td style=\"background:#f8fafc;padding:15px 30px;color:#718096;font-size:12px;line-height:1.5;\">This is an automated reminder based on the deadline and status recorded in your scholarship tracker.</td></tr></table></div>';\n})() }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "22983424-530f-4d08-b885-3833b5786c22",
+      "name": "Send Gmail Reminder",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3264,
+        0
+      ],
+      "webhookId": "24bbce89-f4d3-45cc-901c-44abf6567c1c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "5Y7dLDSp49fjgA8c",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1kcvjyGnvpDDgvnTSDPb8uyd_cW8vm5J1JH6fyxjiRqA",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Programme": "={{ $('Prepare Reminders').item.json.Programme }}",
+            "Last Reminder": "={{ $('Prepare Reminders').item.json.todayIso }}"
+          },
+          "matchingColumns": [
+            "Programme"
+          ],
+          "schema": [
+            {
+              "id": "Programme",
+              "displayName": "Programme",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Last Reminder",
+              "displayName": "Last Reminder",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
+      },
+      "id": "e080e862-87e1-4614-9703-52c3a9b18851",
+      "name": "Mark Reminder Sent",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3712,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Ia6UgjmsVTnLUQCP",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.calendarAction }}",
+              "rightValue": "create",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "174fe946-e3f2-43a7-8529-d28fc1539eca",
+      "name": "Calendar Event Missing?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3040,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "primary",
+          "mode": "list",
+          "cachedResultName": "Primary Calendar"
+        },
+        "start": "={{ $json.deadlineIso }}",
+        "end": "={{ $json.deadlineEndIso }}",
+        "useDefaultReminders": false,
+        "additionalFields": {
+          "allday": "yes",
+          "description": "={{ $json.calendarDescription }}",
+          "summary": "=[Scholarship Deadline] {{ $json.Programme }}"
+        },
+        "remindersUi": {
+          "remindersValues": [
+            {
+              "method": "email",
+              "minutes": 1440
+            }
+          ]
+        }
+      },
+      "id": "d2766afe-d7d4-47c5-b994-112be0b89aa0",
+      "name": "Create Calendar Event",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        3264,
+        192
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "TDcEyMgr2IAQ1Z6w",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "calendar": {
+          "__rl": true,
+          "value": "primary",
+          "mode": "list",
+          "cachedResultName": "Primary Calendar"
+        },
+        "eventId": "={{ $json.calendarEventId }}",
+        "updateFields": {
+          "description": "={{ $json.calendarDescription }}",
+          "end": "={{ $json.deadlineEndIso }}",
+          "start": "={{ $json.deadlineIso }}",
+          "summary": "=[Scholarship Deadline] {{ $json.Programme }}"
+        }
+      },
+      "id": "97a3cf6d-0afd-4d8a-a171-ad2ab105ba78",
+      "name": "Update Calendar Event",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        3264,
+        432
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "TDcEyMgr2IAQ1Z6w",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1kcvjyGnvpDDgvnTSDPb8uyd_cW8vm5J1JH6fyxjiRqA",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Programme": "={{ $('Prepare Reminders').item.json.Programme }}",
+            "Event ID": "={{ $json.id || $('Prepare Reminders').item.json.calendarEventId }}"
+          },
+          "matchingColumns": [
+            "Programme"
+          ],
+          "schema": [
+            {
+              "id": "Programme",
+              "displayName": "Programme",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Event ID",
+              "displayName": "Event ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
+      },
+      "id": "a1f2ed75-a167-40bd-a3cb-6d8cc460f60f",
+      "name": "Save Calendar Event ID",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3488,
+        384
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Ia6UgjmsVTnLUQCP",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('Send Gmail Reminder').item.json.id }}",
+        "labelIds": [
+          "Label_3821124078071285402"
+        ]
+      },
+      "id": "bde374be-fc1a-4fe0-9ffd-5c4fd154c5e3",
+      "name": "Label Sent Reminder",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3488,
+        0
+      ],
+      "webhookId": "ec384ee7-9048-4a57-bd8d-cd5282a475a1",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "5Y7dLDSp49fjgA8c",
+          "name": "Gmail account"
+        }
+      }
+    },
     {
       "parameters": {
         "operation": "append",
@@ -32,7 +966,6 @@
             "Status": "={{ ['Not Started', 'Researching', 'Documents in Progress', 'Submitted', 'Interview Stage', 'Accepted', 'Rejected'].includes($json.Status) ? $json.Status : 'Not Started' }}",
             "Date Applied": "={{ $json[\"Date Applied\"] }}",
             "Referees Contacted": "={{ $json[\"Referees Contacted\"] }}",
-            "Priority": "={{ ['High', 'Medium', 'Low'].includes($json.Priority) ? $json.Priority : '' }}",
             "Link": "={{ $json.Link }}",
             "Link URL": "={{ $json[\"Link URL\"] }}",
             "Relevance": "={{ $json.Relevance }}"
@@ -201,21 +1134,21 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        7952,
-        5200
+        6528,
+        560
       ],
-      "id": "ae57db0c-bf55-4363-80ed-db325db51c5e",
+      "id": "61a154cb-67af-4aad-b39d-5eb35b8822c8",
       "name": "Append to Tracker",
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
+      "notes": "Attach your Google Sheets OAuth credential in n8n. Sheet columns should match the cleaned fields (Programme, University, Country, Field, Funding Type, Benefits, Degree Level, Eligibility Notes, Documents Required, Deadline, Status, Date Applied, Referees Contacted, Priority, Link).",
       "credentials": {
         "googleSheetsOAuth2Api": {
-          "id": "4Ief3qBET4FmcAo9",
-          "name": "ayosmart Sheet"
+          "id": "Ia6UgjmsVTnLUQCP",
+          "name": "Google Sheets account"
         }
-      },
-      "notes": "Attach your Google Sheets OAuth credential in n8n. Sheet columns should match the cleaned fields (Programme, University, Country, Field, Funding Type, Benefits, Degree Level, Eligibility Notes, Documents Required, Deadline, Status, Date Applied, Referees Contacted, Priority, Link)."
+      }
     },
     {
       "parameters": {
@@ -227,11 +1160,11 @@
         "messages": {
           "values": [
             {
-              "content": "You are a precise scholarship data extractor. Input has already been filtered to Masters-level opportunities. You receive compact fields from the article Summary and a focused documents excerpt. Fill only missing fields using information explicitly present in this input. Never invent data. Keep all existing non-null values unchanged. Treat DegreeLevelGuess as authoritative when present. Funding Type must be a short label (Full Scholarship, Partial Scholarship, Tuition Waiver, or another concise explicit label). Put covered costs into Benefits. Benefits must contain concrete costs or support only; do not repeat the Funding Type label there. Return valid JSON only, no markdown or explanation. Also return CareerRelevance: a number from 0 to 1 scoring how relevant this opportunity is to a career in embedded systems, biomedical engineering, energy or power systems, or engineering broadly (including CS, electrical, mechanical). Score 1.0 for a strong direct match, 0.5 for open-to-all-fields or unclear, 0.0 for a field with no plausible connection to any of these. Base it only on what's explicitly in the input, never guess from the university name alone.",
+              "content": "You are a precise scholarship data extractor. Input has already been filtered to Masters-level opportunities. You receive compact fields from the article Summary and a focused documents excerpt. Fill missing fields using information explicitly present in this input. Never invent data. You MAY replace truncated, generic, or concatenated values when the excerpt is clearer (examples: UniversityGuess like \"a Canadian university\", Funding Type that lists benefits, Eligibility Notes that is only a country list). Treat DegreeLevelGuess as authoritative when present. Funding Type must be a short label (Full Scholarship, Partial Scholarship, Tuition Waiver, or another concise explicit label). Put covered costs into Benefits. Benefits must contain concrete costs or support only; do not repeat the Funding Type label there. Country must come from Host Country when present. Eligibility Notes must be 1-2 sentences covering nationality plus other explicit requirements, not only the Eligible Countries label. University must be a real institution name, never a generic phrase. Return valid JSON only, no markdown or explanation. Also return CareerRelevance: a number from 0 to 1 scoring how relevant this opportunity is to a career in embedded systems, biomedical engineering, energy or power systems, or engineering broadly (including CS, electrical, mechanical). Score 1.0 for a strong direct match, 0.5 for open-to-all-fields or unclear, 0.0 for a field with no plausible connection to any of these. Base it only on what is explicitly in the input, never guess from the university name alone.",
               "role": "system"
             },
             {
-              "content": "=Already extracted:\n{{ JSON.stringify({ Programme: $json.Programme, Link: $json.Link, Host: $json.Host, Category: $json.Category, 'Funding Type': $json['Funding Type'], Deadline: $json.Deadline, UniversityGuess: $json.UniversityGuess, DegreeLevelGuess: $json.DegreeLevelGuess }) }}\n\nShort page excerpt:\n{{ $json.pageExcerpt }}\n\nDocuments snippet (if any):\n{{ $json.DocumentsSnippet }}\n\nReturn a single JSON object with exactly these fields: Programme, University, Country, Field, Funding Type, Benefits, Degree Level, Eligibility Notes, Documents Required, Deadline, Status, Date Applied, Referees Contacted, Priority, Link, CareerRelevance.\nStatus, Date Applied, Referees Contacted, Priority must always be null."
+              "content": "=Already extracted:\n{{ JSON.stringify({ Programme: $json.Programme, Link: $json.Link, Host: $json.Host, HostCountry: $json.HostCountry, Category: $json.Category, 'Funding Type': $json['Funding Type'], Deadline: $json.Deadline, UniversityGuess: $json.UniversityGuess, DegreeLevelGuess: $json.DegreeLevelGuess, EligibilityNotesRaw: $json['Eligibility Notes Raw'] }) }}\n\nShort page excerpt:\n{{ $json.pageExcerpt }}\n\nDocuments snippet (if any):\n{{ $json.DocumentsSnippet }}\n\nReturn a single JSON object with exactly these fields: Programme, University, Country, Field, Funding Type, Benefits, Degree Level, Eligibility Notes, Documents Required, Deadline, Status, Date Applied, Referees Contacted, Priority, Link, CareerRelevance.\nStatus, Date Applied, Referees Contacted, Priority must always be null."
             }
           ]
         },
@@ -240,18 +1173,18 @@
       "type": "@n8n/n8n-nodes-langchain.anthropic",
       "typeVersion": 1,
       "position": [
-        7376,
-        5200
+        5728,
+        560
       ],
-      "id": "9ddb286d-41db-4d91-a92a-0638f3729ede",
+      "id": "0c050e1f-6d8b-4b28-a94f-487fe980dd7d",
       "name": "Message a model",
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 3000,
       "credentials": {
         "anthropicApi": {
-          "id": "wagGoxAAxMzSHxoA",
-          "name": "BrewKeg - Claude"
+          "id": "vnE7ITsFVvbdqJuC",
+          "name": "Anthropic account"
         }
       }
     },
@@ -262,10 +1195,10 @@
       "type": "n8n-nodes-base.splitInBatches",
       "typeVersion": 3,
       "position": [
-        5584,
-        5344
+        2016,
+        720
       ],
-      "id": "3d06001f-5ab5-4c62-bfc3-694de92bcb11",
+      "id": "813ca860-5435-4309-8e67-3de4e6580539",
       "name": "Loop Over Items1"
     },
     {
@@ -273,10 +1206,10 @@
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
-        8176,
-        5520
+        6752,
+        896
       ],
-      "id": "eff33b2b-2b83-4147-9919-dcf1839068c9",
+      "id": "70ba5e25-9cd4-483a-ad25-3929ee56c12a",
       "name": "Wait1",
       "webhookId": "a1b2c3d4-wait-scholarship-tracker-v3"
     },
@@ -287,10 +1220,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4464,
-        5248
+        224,
+        416
       ],
-      "id": "8fa31a2b-0010-4591-810c-d46e267a8d83",
+      "id": "dd257b7b-530e-4e5d-8a25-c46d88108a01",
       "name": "Config"
     },
     {
@@ -303,10 +1236,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        4688,
-        5248
+        448,
+        416
       ],
-      "id": "fa582702-f0da-414f-afdb-18d865ea9a77",
+      "id": "c81d918c-5607-47d1-ae71-dd677a8c4060",
       "name": "Fetch Listing Page",
       "retryOnFail": true,
       "maxTries": 3,
@@ -320,8 +1253,8 @@
           "options": {
             "caseSensitive": true,
             "leftValue": "",
-            "typeValidation": "loose",
-            "version": 2
+            "typeValidation": "strict",
+            "version": 4
           },
           "conditions": [
             {
@@ -342,10 +1275,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        4912,
-        5248
+        672,
+        416
       ],
-      "id": "5f9cd6a9-83f6-4e13-a68c-bcb1d968f316",
+      "id": "9a076ad2-a6e1-4517-a99e-1df6691ddd5c",
       "name": "Listing Fetch Failed?"
     },
     {
@@ -371,10 +1304,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        5136,
-        5152
+        2016,
+        96
       ],
-      "id": "92e65687-91d7-4b48-9fbb-e241ce0d5795",
+      "id": "7c1da0b2-bc58-4020-b93c-171130c9e32c",
       "name": "Log Listing Error (stop here)"
     },
     {
@@ -401,10 +1334,10 @@
       "type": "n8n-nodes-base.html",
       "typeVersion": 1.2,
       "position": [
-        5136,
-        5344
+        896,
+        608
       ],
-      "id": "78c16ea5-22bc-4433-babf-c3eb0a629c50",
+      "id": "18b8dc03-93e8-4db8-bfb2-5cfce21471df",
       "name": "Extract Titles & Links"
     },
     {
@@ -414,10 +1347,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5360,
-        5344
+        1120,
+        608
       ],
-      "id": "9ab8e3b0-4bc1-472b-95db-9666dd9bb314",
+      "id": "0d855421-31e6-45fe-b072-96feb45cf683",
       "name": "Build & Validate Link List"
     },
     {
@@ -430,10 +1363,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        5808,
-        5280
+        3264,
+        672
       ],
-      "id": "e7f5af7b-33e8-4dc2-9d8e-5b074b72d34f",
+      "id": "53b0d7f9-ad4d-4140-a097-0ea2a7df0b0a",
       "name": "Fetch Detail Page",
       "retryOnFail": true,
       "maxTries": 2,
@@ -469,10 +1402,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        6032,
-        5280
+        3488,
+        672
       ],
-      "id": "1a5073fc-89cc-41df-a0f3-804c42c6ef2d",
+      "id": "46173961-7345-4677-88de-3fdefea73b8f",
       "name": "Detail Fetch Failed?"
     },
     {
@@ -504,10 +1437,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        7728,
-        5008
+        6080,
+        368
       ],
-      "id": "395d35fc-0318-4d4a-838d-a1a15758dd8d",
+      "id": "489726f2-8fe9-4d5c-a7f1-91e291718b7f",
       "name": "Mark Unreachable"
     },
     {
@@ -526,36 +1459,36 @@
       "type": "n8n-nodes-base.html",
       "typeVersion": 1.2,
       "position": [
-        6256,
-        5376
+        3712,
+        720
       ],
-      "id": "766d9ce7-cbab-4006-a6a8-a0df0388f745",
+      "id": "d7904d4d-26b8-4301-8fe1-18edab525cc9",
       "name": "Extract Detail Content"
     },
     {
       "parameters": {
-        "jsCode": "const listingItem = $('Loop Over Items1').item.json || {};\nconst programmeLink = {\n  Programme: listingItem.Programme || null,\n  Link: listingItem.Link || null,\n  SourceStudyLevel: listingItem.SourceStudyLevel || null\n};\n\n// Keep only the article Summary window; the full body contains navigation and sidebar text.\nconst fullRaw = ($json.text || '').replace(/\\s+/g, ' ').trim();\nconst startMatch = fullRaw.search(/\\bSUMMARY\\b/i);\nconst endMatch = fullRaw.search(/SCHOLARSHIP REMINDER|MORE SCHOLARSHIPS ABROAD|MORE OPPORTUNITIES|FOLLOW US\\b/i);\nlet raw = fullRaw;\nif (startMatch >= 0) {\n  raw = fullRaw.slice(startMatch);\n  const articleEnd = endMatch > startMatch ? endMatch - startMatch : raw.length;\n  raw = raw.slice(0, articleEnd);\n}\nraw = raw.slice(0, 5000);\n\nfunction grab(label, stopLabels) {\n  const stopPattern = stopLabels.join('|');\n  const re = new RegExp(label + '\\\\s*:?\\\\s*(.*?)(?=\\\\s(?:' + stopPattern + ')\\\\s*:|$)', 'i');\n  const match = raw.match(re);\n  return match ? match[1].trim() : null;\n}\n\nconst labels = ['Host', 'Study Abroad', 'Category', 'Eligible Countries', 'Reward', 'Deadline', 'Scholarship Alerts'];\nconst Host = grab('Host', labels.filter((label) => label !== 'Host'));\nconst Category = grab('Category', labels.filter((label) => label !== 'Category'));\nconst EligibleCountries = grab('Eligible Countries', labels.filter((label) => label !== 'Eligible Countries'));\nconst Reward = grab('Reward', labels.filter((label) => label !== 'Reward'));\nconst Deadline = grab('Deadline', labels.filter((label) => label !== 'Deadline'));\n\nconst universityMatch = raw.match(/(?:at|from)\\s+([A-Z][A-Za-z\\s&]+(?:University|Institute|College|School))/i);\nconst degreeSource = `${programmeLink.Programme || ''} ${Category || ''} ${raw}`;\nconst degreeMatch = degreeSource.match(/\\b(Undergraduates?|Bachelor(?:'s|s)?|BSc|BA|LLB|Masters?|Postgraduate|PhD|Doctoral)\\b/i);\nconst documentsMatch = raw.match(/(?:Required Documents|Documents Required)\\s*:?\\s*([\\s\\S]{0,900}?)(?=\\s+(?:Eligibility|Application Deadline|How to Apply|Scholarship Benefits|Benefits|Reward|Deadline|Scholarship Overview)\\s*:|$)/i);\nconst documentsSnippet = documentsMatch ? documentsMatch[0].slice(0, 600) : null;\nconst degreeGuess = degreeMatch ? degreeMatch[1] : programmeLink.SourceStudyLevel;\n\nreturn [{\n  json: {\n    ...programmeLink,\n    Host,\n    Category,\n    'Funding Type': Reward,\n    Deadline,\n    'Eligibility Notes Raw': EligibleCountries,\n    UniversityGuess: universityMatch ? universityMatch[1].trim() : null,\n    DegreeLevelGuess: degreeGuess || null,\n    DocumentsSnippet: documentsSnippet,\n    pageExcerpt: raw.slice(0, 1800)\n  }\n}];"
+        "jsCode": "const listingItem = $('Loop Over Items1').item.json || {};\n\nfunction tidyStar(value) {\n  if (value == null) return null;\n  const s = String(value)\n    .replace(/\\u00a0/g, ' ')\n    .replace(/\\s*\\[[^\\]]*\\]/g, ' ')\n    .replace(/\\s*\\*+\\s*/g, ' ')\n    .replace(/\\s+/g, ' ')\n    .trim();\n  return s || null;\n}\n\nfunction parseArticle(fullRaw, listing) {\n  const programmeLink = {\n    Programme: listing.Programme || null,\n    Link: listing.Link || null,\n    SourceStudyLevel: listing.SourceStudyLevel || null\n  };\n\n  const canonicalMatch = String(fullRaw || '').match(/https?:\\/\\/(?:www\\.)?scholarsregion\\.com\\/scholarship\\/[^\\s\\]\"'<>]+/i);\n  const canonicalDetailUrl = canonicalMatch ? canonicalMatch[0].replace(/[.,;]+$/, '') : null;\n\n  let raw = String(fullRaw || '').replace(/\\s+/g, ' ').trim();\n  const startMatch = raw.search(/\\bSUMMARY\\b/i);\n  const endMatch = raw.search(/SCHOLARSHIP REMINDER|MORE SCHOLARSHIPS ABROAD|MORE OPPORTUNITIES|FOLLOW US\\b|JOIN ANY OF THESE WHATSAPP/i);\n  if (startMatch >= 0) {\n    raw = raw.slice(startMatch);\n    const articleEnd = endMatch > startMatch ? endMatch - startMatch : raw.length;\n    raw = raw.slice(0, articleEnd);\n  }\n  raw = raw.slice(0, 8000);\n\n  const labels = ['Host Country', 'Host', 'Study Abroad', 'Category', 'Eligible Countries', 'Reward', 'Deadline', 'Scholarship Alerts'];\n  function grab(label) {\n    const stop = labels.filter((item) => item !== label).map((item) => item.replace(/ /g, '\\\\s+')).join('|');\n    const re = new RegExp(label.replace(/ /g, '\\\\s+') + '\\\\s*:?\\\\s*(.*?)(?=\\\\s(?:' + stop + ')\\\\s*:|$)', 'i');\n    const match = raw.match(re);\n    return match ? tidyStar(match[1]) : null;\n  }\n\n  const HostCountry = grab('Host Country');\n  const Host = grab('Host');\n  const Category = grab('Category');\n  const EligibleCountries = grab('Eligible Countries');\n  const Reward = grab('Reward');\n  const Deadline = grab('Deadline');\n\n  let universityGuess = null;\n  const uniDirect = raw.match(/\\b([A-Z][A-Za-z.'-]+(?:\\s+(?:of|and|the|in|for|[A-Z][A-Za-z.'-]+)){0,6}\\s+(?:University|Institute|College|School))\\b/);\n  if (uniDirect) {\n    const guess = uniDirect[1].trim();\n    if (!/^(a|an|the|uk|to)\\s/i.test(guess) && !/recognized university/i.test(guess) && guess.length < 80) universityGuess = guess;\n  }\n\n  const degreeSource = `${programmeLink.Programme || ''} ${Category || ''} ${raw}`;\n  const degreeMatch = degreeSource.match(/\\b(Undergraduates?|Bachelor(?:'s|s)?|BSc|BA|LLB|Masters?|Postgraduate|PhD|Doctoral)\\b/i);\n  const documentsMatch = raw.match(/(?:Required Documents|Documents Required|Application Documents)\\s*:?\\s*([\\s\\S]{0,900}?)(?=\\s+(?:Eligibility|Application Deadline|How to Apply|Scholarship Benefits|Benefits|Reward|Deadline|Scholarship Overview)\\s*:|$)/i);\n  const requirements = raw.match(/(?:SCHOLARSHIP REQUIREMENTS|ELIGIBILITY REQUIREMENTS|To (?:apply|be considered)[^.!]{0,240})/i);\n  const eligibilityRaw = [EligibleCountries, requirements ? tidyStar(requirements[0]).slice(0, 240) : null]\n    .filter(Boolean)\n    .join(' | ');\n\n  return {\n    ...programmeLink,\n    Host: Host || HostCountry,\n    HostCountry,\n    Category,\n    'Funding Type': Reward,\n    Deadline,\n    'Eligibility Notes Raw': eligibilityRaw || EligibleCountries,\n    UniversityGuess: universityGuess,\n    DegreeLevelGuess: degreeMatch ? degreeMatch[1] : programmeLink.SourceStudyLevel || null,\n    DocumentsSnippet: documentsMatch ? documentsMatch[0].slice(0, 600) : null,\n    canonicalDetailUrl,\n    pageExcerpt: raw.slice(0, 2500)\n  };\n}\n\nreturn [{ json: parseArticle($json.text || '', listingItem) }];\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6480,
-        5376
+        3936,
+        720
       ],
-      "id": "a91d4e23-0a15-4b43-a047-97d4311d79b4",
+      "id": "f85d3594-7422-443d-be46-4ab6d691e500",
       "name": "Parse Summary Fields (Regex)"
     },
     {
       "parameters": {
-        "jsCode": "const EXCLUDED_PATTERNS = [\n  /south african?\\s*(citizens?|residents?|nationals?)\\s*only/i,\n  /kenyan?\\s*(citizens?|residents?|nationals?)\\s*only/i,\n  /ghanaian?\\s*(citizens?|residents?|nationals?)\\s*only/i,\n  /open only to\\s+(south africans?|kenyans?|ghanaians?)/i,\n  /must be a (south african|kenyan|ghanaian)\\s*(citizen|national|resident)/i\n];\n\nconst item = $input.first().json;\nconst checkText = `${item['Eligibility Notes Raw'] || ''} ${item.pageExcerpt || ''}`;\nconst isExcluded = EXCLUDED_PATTERNS.some((pattern) => pattern.test(checkText));\nconst mentionsNigeriaOrAll = /nigeria|all countries|all nationalities/i.test(checkText);\n\n// A category can list Masters and PhD together. Keep the programme when it\n// explicitly offers a Masters option; reject only Undergraduate/doctoral-only items.\nconst levelText = `${item.Programme || ''} ${item.Category || ''} ${item.DegreeLevelGuess || ''} ${item.pageExcerpt || ''}`;\nconst hasMastersLevel = /\\bmasters?\\b|\\bmaster['\\u2019]?s\\b|\\b(?:MA|MSc|MBA|MPhil|MRes|LLM|MPH|MEd|MASt|MSci|MEng)\\b/i.test(levelText);\nconst mastersEligible = hasMastersLevel;\n\nreturn [{\n  json: {\n    ...item,\n    mastersEligible,\n    eligible: !(isExcluded && !mentionsNigeriaOrAll)\n  }\n}];"
+        "jsCode": "const EXCLUDED_PATTERNS = [\n  /south african?\\s*(citizens?|residents?|nationals?)\\s*only/i,\n  /kenyan?\\s*(citizens?|residents?|nationals?)\\s*only/i,\n  /ghanaian?\\s*(citizens?|residents?|nationals?)\\s*only/i,\n  /open only to\\s+(south africans?|kenyans?|ghanaians?)/i,\n  /must be a (south african|kenyan|ghanaian)\\s*(citizen|national|resident)/i\n];\n\nconst item = $input.first().json;\nconst checkText = `${item['Eligibility Notes Raw'] || ''} ${item.pageExcerpt || ''}`;\nconst isExcluded = EXCLUDED_PATTERNS.some((pattern) => pattern.test(checkText));\nconst mentionsNigeriaOrAll = /nigeria|all countries|all nationalities/i.test(checkText);\n\nconst categoryText = `${item.Category || ''} ${item.Programme || ''} ${item.DegreeLevelGuess || ''}`;\nconst excerptHead = String(item.pageExcerpt || '').slice(0, 500);\nconst hasMastersLevel = /\\bmasters?\\b|\\bmaster['\\u2019]?s\\b|\\b(?:MA|MSc|MBA|MPhil|MRes|LLM|MPH|MEd|MASt|MSci|MEng)\\b/i.test(`${categoryText} ${excerptHead}`);\nconst undergradOnly = /\\bundergraduates?\\b|\\bbachelor(?:'s|s)?\\b/i.test(categoryText) && !hasMastersLevel;\nconst phdOnly = /\\bphd\\b|\\bdoctoral\\b/i.test(categoryText) && !hasMastersLevel;\nconst mastersEligible = hasMastersLevel && !undergradOnly && !phdOnly;\n\nreturn [{\n  json: {\n    ...item,\n    mastersEligible,\n    eligible: !(isExcluded && !mentionsNigeriaOrAll)\n  }\n}];\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6704,
-        5376
+        5056,
+        720
       ],
-      "id": "39e4cf81-b981-48f3-a8b9-cd6fa1317573",
+      "id": "3eaae033-8d9a-490f-8bbf-9ef363d65bb8",
       "name": "Check Eligibility Exclusions"
     },
     {
@@ -586,10 +1519,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        7152,
-        5296
+        5504,
+        656
       ],
-      "id": "66550847-0aeb-4b38-85af-92261bd6c1ca",
+      "id": "3ce9ed26-010c-4036-8884-320fead679d4",
       "name": "Still Eligible?"
     },
     {
@@ -610,23 +1543,23 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        7728,
-        5392
+        6080,
+        752
       ],
-      "id": "36426d1c-9cf6-4ff6-ad9c-93a46b629c29",
+      "id": "7ab8fd66-79f8-4c85-8a84-34cf69483a7b",
       "name": "Mark Not Eligible"
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\n\nlet prev = {};\ntry {\n  prev = $('Still Eligible?').item.json || {};\n} catch (e) {\n  try {\n    prev = $('Loop Over Items1').item.json || {};\n  } catch (e2) {\n    prev = {};\n  }\n}\n\nfunction extractText(src) {\n  const blocks = src.content || src.output?.[0]?.content || src.message?.content || [];\n  if (Array.isArray(blocks)) {\n    const textBlock =\n      blocks.find((b) => b && b.type === 'text' && b.text) ||\n      blocks.find((b) => b && typeof b.text === 'string');\n    if (textBlock?.text) return textBlock.text;\n  }\n  if (typeof src.content === 'string') return src.content;\n  return src.text || src.response || src.output || '';\n}\n\nfunction tidy(value) {\n  if (value == null) return null;\n  const s = String(value)\n    .replace(/ /g, ' ')\n    .replace(/\\s+/g, ' ')\n    .replace(/\\s*\\*+\\s*$/g, '')\n    .replace(/\\s*\\[[^\\]]*\\]/g, '')\n    .trim();\n  return s || null;\n}\n\nfunction hyperlink(value) {\n  const link = tidy(value);\n  if (!link) return null;\n  if (/^=HYPERLINK\\(/i.test(link)) return link;\n  return `=HYPERLINK(\"${link.replace(/\"/g, '\"\"')}\", \"Apply\")`;\n}\n\nfunction plainLinkUrl(value) {\n  const s = tidy(value);\n  if (!s) return null;\n  const m = s.match(/^=HYPERLINK\\(\\s*\"((?:[^\"]|\"\")*)\"/i);\n  if (m) return m[1].replace(/\"\"/g, '\"').trim() || null;\n  if (/^https?:\\/\\//i.test(s)) return s;\n  return null;\n}\n\nfunction shortFundingType(value) {\n  const s = tidy(value);\n  if (!s) return null;\n  const lower = s.toLowerCase();\n  if (/full scholarship|fully funded/.test(lower)) return 'Full Scholarship';\n  if (/tuition waiver/.test(lower)) return 'Tuition Waiver';\n  if (/partial/.test(lower)) return 'Partial Scholarship';\n  const first = s.split('|')[0].trim();\n  return first || s;\n}\n\nfunction benefitsWithoutFundingType(value, fundingType) {\n  const benefits = tidy(value);\n  if (!benefits) return null;\n  const normalizedFunding = String(fundingType || '').toLowerCase().replace(/\\s+/g, ' ').trim();\n  const fundingLabels = new Set([\n    normalizedFunding,\n    'full scholarship',\n    'fully funded',\n    'partial scholarship',\n    'partially funded',\n    'tuition waiver'\n  ].filter(Boolean));\n  const remaining = benefits\n    .split(/\\s*[;|]\\s*/)\n    .map((part) => part.trim())\n    .filter((part) => {\n      const normalizedPart = part.toLowerCase().replace(/[.!:]+$/, '').replace(/\\s+/g, ' ').trim();\n      return normalizedPart && !fundingLabels.has(normalizedPart);\n    });\n  return remaining.length ? remaining.join('; ') : null;\n}\n\nfunction extractCountry(country, host) {\n  const fromCountry = tidy(country);\n  if (fromCountry && !/https?:|category|host country/i.test(fromCountry) && fromCountry.length < 60) {\n    return fromCountry.split(',')[0].trim();\n  }\n  const hostText = String(host || '');\n  const m = hostText.match(/Host Country:\\s*([^\\[\\*]+)/i);\n  if (m) return tidy(m[1].split(',')[0]);\n  return fromCountry;\n}\n\nfunction extractDegreeLevel(degree, category) {\n  const source = `${degree || ''} ${category || ''}`;\n  const levels = [];\n  if (/undergraduate/i.test(source)) levels.push('Undergraduate');\n  if (/postgraduate/i.test(source)) levels.push('Postgraduate');\n  if (/masters?/i.test(source)) levels.push('Masters');\n  if (/phd|doctoral/i.test(source)) levels.push('PhD');\n  if (levels.length) return [...new Set(levels)].join(', ');\n  return tidy(degree);\n}\n\nconst rawText = extractText(item);\nconst cleaned = String(rawText)\n  .trim()\n  .replace(/^```(?:json)?\\s*/i, '')\n  .replace(/```\\s*$/i, '')\n  .trim();\n\nfunction fallback(status) {\n  return {\n    Programme: tidy(prev.Programme || item.Programme),\n    Link: hyperlink(prev.Link || item.Link || null),\n    'Link URL': plainLinkUrl(prev.Link || item.Link || null),\n    University: tidy(prev.UniversityGuess),\n    Country: extractCountry(null, prev.Host),\n    Field: null,\n    'Funding Type': shortFundingType(prev['Funding Type']),\n    Benefits: null,\n    'Degree Level': extractDegreeLevel(prev.DegreeLevelGuess, prev.Category),\n    'Eligibility Notes': tidy(prev['Eligibility Notes Raw']),\n    'Documents Required': null,\n    Deadline: tidy(prev.Deadline),\n    Status: status,\n    'Date Applied': null,\n    'Referees Contacted': null,\n    Priority: null,\n    Relevance: null,\n  };\n}\n\nlet parsed;\ntry {\n  parsed = JSON.parse(cleaned);\n} catch (e) {\n  return [{ json: fallback('Not Started') }];\n}\n\nif (Array.isArray(parsed)) parsed = parsed[0] || {};\n\nif (!parsed.University && prev.UniversityGuess) parsed.University = prev.UniversityGuess;\nif (!parsed['Degree Level'] && prev.DegreeLevelGuess) parsed['Degree Level'] = prev.DegreeLevelGuess;\nif (!parsed.Country && prev.Host) parsed.Country = prev.Host;\nif (parsed.Benefits === undefined) parsed.Benefits = null;\n\nparsed.Programme = tidy(parsed.Programme || prev.Programme);\nif (parsed.Programme) parsed.Programme = parsed.Programme.replace(/\\s*[(\\|]\\s*(fully funded|full scholarship)(\\s*\\)\\s*)?$/i, '').trim() || parsed.Programme;\nparsed.University = tidy(parsed.University);\nparsed.Country = extractCountry(parsed.Country, prev.Host);\nparsed.Field = parsed.Field == null ? null : tidy(parsed.Field);\nparsed['Funding Type'] = shortFundingType(parsed['Funding Type'] || prev['Funding Type']);\nparsed.Benefits = benefitsWithoutFundingType(parsed.Benefits, parsed['Funding Type']);\nparsed['Degree Level'] = extractDegreeLevel(\n  parsed['Degree Level'] || prev.DegreeLevelGuess,\n  prev.Category\n);\nparsed['Eligibility Notes'] = tidy(parsed['Eligibility Notes']);\nparsed['Documents Required'] = parsed['Documents Required'] == null ? null : tidy(parsed['Documents Required']);\nparsed.Deadline = tidy(parsed.Deadline || prev.Deadline);\nconst allowedStatuses = ['Not Started', 'Researching', 'Documents in Progress', 'Submitted', 'Interview Stage', 'Accepted', 'Rejected'];\nparsed.Status = allowedStatuses.includes(parsed.Status) ? parsed.Status : 'Not Started';\nconst rawLinkSource = parsed.Link || prev.Link || null;\nparsed.Link = hyperlink(rawLinkSource);\nparsed['Link URL'] = plainLinkUrl(rawLinkSource) || plainLinkUrl(item.Link || null);\nparsed['Date Applied'] = parsed['Date Applied'] ?? null;\nparsed['Referees Contacted'] = parsed['Referees Contacted'] ?? null;\nparsed.Priority = ['High', 'Medium', 'Low'].includes(parsed.Priority) ? parsed.Priority : null;\n\nconst relevanceNum = Number(parsed.CareerRelevance);\nparsed.Relevance = Number.isFinite(relevanceNum) ? Math.max(0, Math.min(1, Math.round(relevanceNum * 100) / 100)) : null;\n\nreturn [{ json: parsed }];\n"
+        "jsCode": "const item = $input.first().json;\n\nlet prev = {};\ntry {\n  prev = $('Still Eligible?').item.json || {};\n} catch (e) {\n  try {\n    prev = $('Loop Over Items1').item.json || {};\n  } catch (e2) {\n    prev = {};\n  }\n}\n\nfunction extractText(src) {\n  const blocks = src.content || src.output?.[0]?.content || src.message?.content || [];\n  if (Array.isArray(blocks)) {\n    const textBlock =\n      blocks.find((b) => b && b.type === 'text' && b.text) ||\n      blocks.find((b) => b && typeof b.text === 'string');\n    if (textBlock?.text) return textBlock.text;\n  }\n  if (typeof src.content === 'string') return src.content;\n  return src.text || src.response || src.output || '';\n}\n\nfunction tidy(value) {\n  if (value == null) return null;\n  const s = String(value)\n    .replace(/\\u00a0/g, ' ')\n    .replace(/\\s+/g, ' ')\n    .replace(/\\s*\\*+\\s*$/g, '')\n    .replace(/\\s*\\[[^\\]]*\\]/g, '')\n    .trim();\n  return s || null;\n}\n\nfunction cleanProgramme(value) {\n  let s = tidy(value);\n  if (!s) return null;\n  s = s.replace(/\\s*\\|\\s*(fully funded|full scholarship|step-by-step.*|how to.*)\\b.*$/i, '');\n  s = s.replace(/\\s*\\((fully funded|full scholarship)\\)\\s*$/i, '');\n  s = s.replace(/\\s*\\.{2,}$/g, '').trim();\n  return s || tidy(value);\n}\n\nfunction hyperlink(value) {\n  const link = tidy(value);\n  if (!link) return null;\n  if (/^=HYPERLINK\\(/i.test(link)) return link;\n  return `=HYPERLINK(\"${link.replace(/\"/g, '\"\"')}\", \"Apply\")`;\n}\n\nfunction plainLinkUrl(value) {\n  const s = tidy(value);\n  if (!s) return null;\n  const m = s.match(/^=HYPERLINK\\(\\s*\"((?:[^\"]|\"\")*)\"/i);\n  if (m) return m[1].replace(/\"\"/g, '\"').trim() || null;\n  if (/^https?:\\/\\//i.test(s)) return s;\n  return null;\n}\n\nfunction shortFundingType(value) {\n  const s = tidy(value);\n  if (!s) return null;\n  const lower = s.toLowerCase();\n  if (/full scholarship|fully funded/.test(lower)) return 'Full Scholarship';\n  if (/tuition waiver/.test(lower)) return 'Tuition Waiver';\n  if (/partial/.test(lower)) return 'Partial Scholarship';\n  s = s.replace(/\\s*No IELTS Required.*$/i, '').trim();\n  const first = s.split('|')[0].trim();\n  return first || s;\n}\n\nfunction benefitsWithoutFundingType(value, fundingType) {\n  const benefits = tidy(value);\n  if (!benefits) return null;\n  const normalizedFunding = String(fundingType || '').toLowerCase().replace(/\\s+/g, ' ').trim();\n  const fundingLabels = new Set([\n    normalizedFunding,\n    'full scholarship',\n    'fully funded',\n    'partial scholarship',\n    'partially funded',\n    'tuition waiver'\n  ].filter(Boolean));\n  const remaining = benefits\n    .split(/\\s*[;|]\\s*/)\n    .map((part) => part.trim())\n    .filter((part) => {\n      const normalizedPart = part.toLowerCase().replace(/[.!:]+$/, '').replace(/\\s+/g, ' ').trim();\n      return normalizedPart && !fundingLabels.has(normalizedPart);\n    });\n  return remaining.length ? remaining.join('; ') : null;\n}\n\nfunction extractCountry(country, host, hostCountry) {\n  const sources = [country, hostCountry, host];\n  for (const source of sources) {\n    const text = String(source || '');\n    const labeled = text.match(/(?:Host Country|Country)\\s*:?\\s*([^\\[\\*|,/]+)/i);\n    if (labeled) {\n      const value = tidy(labeled[1]);\n      if (value && value.length < 60 && !/https?:|category|eligible/i.test(value)) return value.split(',')[0].trim();\n    }\n    const simple = tidy(source);\n    if (simple && simple.length < 40 && !/https?:|category|\\//.test(simple) && /^[A-Z]/.test(simple)) {\n      return simple.split(/[,|]/)[0].trim();\n    }\n  }\n  return null;\n}\n\nfunction usableUniversity(value) {\n  const s = tidy(value);\n  if (!s) return null;\n  if (/^(a|an|the|uk|to|winners)\\s+/i.test(s)) return null;\n  if (/recognized university|activate tracker|scholarship details/i.test(s)) return null;\n  if (s.length < 4 || s.length > 80) return null;\n  if (!/university|institute|college|school|foundation/i.test(s)) return null;\n  return s;\n}\n\nfunction extractDegreeLevel(degree, category) {\n  const source = `${degree || ''} ${category || ''}`;\n  const levels = [];\n  if (/undergraduate/i.test(source)) levels.push('Undergraduate');\n  if (/postgraduate/i.test(source)) levels.push('Postgraduate');\n  if (/masters?/i.test(source)) levels.push('Masters');\n  if (/phd|doctoral/i.test(source)) levels.push('PhD');\n  if (levels.length) return [...new Set(levels)].join(', ');\n  return tidy(degree);\n}\n\nconst rawText = extractText(item);\nconst cleaned = String(rawText)\n  .trim()\n  .replace(/^```(?:json)?\\s*/i, '')\n  .replace(/```\\s*$/i, '')\n  .trim();\n\nfunction fallback(status) {\n  return {\n    Programme: cleanProgramme(prev.Programme || item.Programme),\n    Link: hyperlink(prev.Link || item.Link || null),\n    'Link URL': plainLinkUrl(prev.Link || item.Link || null),\n    University: usableUniversity(prev.UniversityGuess),\n    Country: extractCountry(null, prev.Host, prev.HostCountry),\n    Field: null,\n    'Funding Type': shortFundingType(prev['Funding Type']),\n    Benefits: benefitsWithoutFundingType(prev['Funding Type'], shortFundingType(prev['Funding Type'])),\n    'Degree Level': extractDegreeLevel(prev.DegreeLevelGuess, prev.Category),\n    'Eligibility Notes': tidy(prev['Eligibility Notes Raw']),\n    'Documents Required': null,\n    Deadline: tidy(prev.Deadline),\n    Status: status,\n    'Date Applied': null,\n    'Referees Contacted': null,\n    Relevance: null\n  };\n}\n\nlet parsed;\ntry {\n  parsed = JSON.parse(cleaned);\n} catch (e) {\n  return [{ json: fallback('Not Started') }];\n}\n\nif (Array.isArray(parsed)) parsed = parsed[0] || {};\n\nparsed.Programme = cleanProgramme(parsed.Programme || prev.Programme);\nparsed.University = usableUniversity(parsed.University) || usableUniversity(prev.UniversityGuess);\nparsed.Country = extractCountry(parsed.Country, prev.Host, prev.HostCountry);\nparsed.Field = parsed.Field == null ? null : tidy(parsed.Field);\nparsed['Funding Type'] = shortFundingType(parsed['Funding Type'] || prev['Funding Type']);\nparsed.Benefits = benefitsWithoutFundingType(\n  parsed.Benefits || prev['Funding Type'],\n  parsed['Funding Type']\n);\nparsed['Degree Level'] = extractDegreeLevel(\n  parsed['Degree Level'] || prev.DegreeLevelGuess,\n  prev.Category\n);\nlet eligibility = tidy(parsed['Eligibility Notes']);\nconst rawNotes = tidy(prev['Eligibility Notes Raw']);\nif (!eligibility || eligibility.length < 25 || /owner_header|eligible countries \\*/i.test(eligibility)) {\n  eligibility = rawNotes || eligibility;\n}\nif (eligibility && eligibility.length > 280) eligibility = eligibility.slice(0, 277) + '...';\nparsed['Eligibility Notes'] = eligibility;\nparsed['Documents Required'] = parsed['Documents Required'] == null ? null : tidy(parsed['Documents Required']);\nparsed.Deadline = tidy(parsed.Deadline || prev.Deadline);\nconst allowedStatuses = ['Not Started', 'Researching', 'Documents in Progress', 'Submitted', 'Interview Stage', 'Accepted', 'Rejected'];\nparsed.Status = allowedStatuses.includes(parsed.Status) ? parsed.Status : 'Not Started';\nconst rawLinkSource = parsed.Link || prev.Link || null;\nparsed.Link = hyperlink(rawLinkSource);\nparsed['Link URL'] = plainLinkUrl(rawLinkSource) || plainLinkUrl(item.Link || null);\nparsed['Date Applied'] = parsed['Date Applied'] ?? null;\nparsed['Referees Contacted'] = parsed['Referees Contacted'] ?? null;\nconst relevanceNum = Number(parsed.CareerRelevance);\nparsed.Relevance = Number.isFinite(relevanceNum)\n  ? Math.max(0, Math.min(1, Math.round(relevanceNum * 100) / 100))\n  : null;\ndelete parsed.Priority;\ndelete parsed.CareerRelevance;\n\nreturn [{ json: parsed }];\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        7728,
-        5200
+        6080,
+        560
       ],
-      "id": "39ac8d40-19cd-4054-9344-ed74b96c11ff",
+      "id": "c7d8d590-51a9-478d-9835-70f02e9b9787",
       "name": "Clean AI Output & Merge"
     },
     {
@@ -657,10 +1590,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        6928,
-        5376
+        5280,
+        720
       ],
-      "id": "c2be1723-98a3-4475-b382-3b891ba400da",
+      "id": "070ec5a1-7db6-4457-8589-ac4eba843879",
       "name": "Masters Programme?"
     },
     {
@@ -679,36 +1612,36 @@
         },
         "options": {}
       },
-      "id": "c89b332c-c41a-46ee-87e0-b3096e753f3d",
+      "id": "e7ccbe42-50ed-4bbf-87a6-9c8afba13dec",
       "name": "Read Existing Rows",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        5600,
-        5344
+        1344,
+        608
       ],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
       "credentials": {
         "googleSheetsOAuth2Api": {
-          "id": "4Ief3qBET4FmcAo9",
-          "name": "ayosmart Sheet"
+          "id": "Ia6UgjmsVTnLUQCP",
+          "name": "Google Sheets account"
         }
-      },
-      "settings": {
-        "alwaysOutputData": true
-      },
-      "alwaysOutputData": true
+      }
     },
     {
       "parameters": {
-        "jsCode": "// Candidates MUST come from the listing node: $input here is Read Existing Rows (direct predecessor). Using $input as candidates compares the sheet against itself and drops everything.\nlet candidates = [];\nfor (const name of ['Build & Validate Link List', 'Build & Validate Link List1']) {\n  try {\n    const items = $(name).all();\n    if (items && items.length) { candidates = items.map((item) => ({ json: item.json })); break; }\n  } catch (e) {}\n}\nif (!candidates.length) throw new Error('Detect Duplicates: no candidates found - check the listing node name / wiring.');\nconst existing = $input.all().map((item) => item.json);\nconst FUZZY_DROP = 0.85;\nconst FUZZY_KEEP = 0.5;\nconst counts = { candidates: candidates.length, existing: existing.length, exactDupe: 0, fuzzyDupe: 0, fuzzyKeep: 0, aiReview: 0 };\nfunction canonicalUrl(value) {\n  return String(value ?? '').trim().toLowerCase().replace(/[?#].*$/, '').replace(/\\/+$/, '');\n}\nfunction normalizeTitle(value) {\n  return String(value ?? '')\n    .toLowerCase()\n    .replace(/\\b(19|20)\\d{2}([-\\/–]\\d{2,4})?\\b/g, ' ')\n    .replace(/[|｜]/g, ' ')\n    .replace(/\\bfully funded\\b/g, ' ')\n    .replace(/[^a-z0-9\\s]/g, ' ')\n    .replace(/\\b\\w\\b/g, ' ')\n    .replace(/\\s+/g, ' ')\n    .trim();\n}\nfunction tokensOf(value) {\n  const s = normalizeTitle(value);\n  return s ? new Set(s.split(' ')) : new Set();\n}\nfunction dice(a, b) {\n  if (a.size === 0 || b.size === 0) return 0;\n  let overlap = 0;\n  for (const token of a) if (b.has(token)) overlap++;\n  return (2 * overlap) / (a.size + b.size);\n}\nconst existingUrls = new Set();\nconst existingTitles = [];\nfor (const row of existing) {\n  const url = row['Link URL'] || row.Link;\n  if (url) existingUrls.add(canonicalUrl(url));\n  const programme = String(row.Programme || '').trim();\n  if (programme) existingTitles.push({ programme, tokens: tokensOf(programme) });\n}\nconst survivors = [];\nfor (const candidate of candidates) {\n  const url = candidate.json['Link URL'] || candidate.json.Link;\n  if (url && existingUrls.has(canonicalUrl(url))) { counts.exactDupe++; continue; }\n  const candTokens = tokensOf(candidate.json.Programme);\n  let best = { score: 0, programme: null };\n  for (const known of existingTitles) {\n    const score = dice(candTokens, known.tokens);\n    if (score > best.score) best = { score, programme: known.programme };\n  }\n  const rounded = Math.round(best.score * 1000) / 1000;\n  if (rounded >= FUZZY_DROP) { counts.fuzzyDupe++; continue; }\n  if (rounded < FUZZY_KEEP) {\n    counts.fuzzyKeep++;\n    survivors.push({ json: { ...candidate.json, needsAiDupeCheck: false } });\n    continue;\n  }\n  counts.aiReview++;\n  survivors.push({ json: { ...candidate.json, needsAiDupeCheck: true, dupeClosestTitle: best.programme, dupeSimilarity: rounded } });\n}\nconsole.log(`Detect Duplicates: ${counts.candidates} candidates vs ${counts.existing} existing rows | exact-drop=${counts.exactDupe} fuzzy-drop=${counts.fuzzyDupe} fuzzy-keep=${counts.fuzzyKeep} ai-review=${counts.aiReview} surviving=${survivors.length}`);\nif (!survivors.length) return [{ json: { __noCandidates: true } }];\nreturn survivors;"
+        "jsCode": "// Candidates MUST come from the listing node: $input here is Read Existing Rows (direct predecessor). Using $input as candidates compares the sheet against itself and drops everything.\nlet candidates = [];\nfor (const name of ['Build & Validate Link List', 'Build & Validate Link List1']) {\n try {\n const items = $(name).all();\n if (items && items.length) { candidates = items.map((item) => ({ json: item.json })); break; }\n } catch (e) {}\n}\nif (!candidates.length) throw new Error('Detect Duplicates: no candidates found - check the listing node name / wiring.');\nconst existing = $input.all().map((item) => item.json);\nconst FUZZY_DROP = 0.85;\nconst FUZZY_KEEP = 0.5;\nconst counts = { candidates: candidates.length, existing: existing.length, exactDupe: 0, fuzzyDupe: 0, fuzzyKeep: 0, aiReview: 0 };\nfunction canonicalUrl(value) {\n return String(value ?? '').trim().toLowerCase().replace(/[?#].*$/, '').replace(/\\/+$/, '');\n}\nfunction normalizeTitle(value) {\n return String(value ?? '')\n .toLowerCase()\n .replace(/\\b(19|20)\\d{2}([-\\/\u2013]\\d{2,4})?\\b/g, ' ')\n .replace(/[|\uff5c]/g, ' ')\n .replace(/\\bfully funded\\b/g, ' ')\n .replace(/[^a-z0-9\\s]/g, ' ')\n .replace(/\\b\\w\\b/g, ' ')\n .replace(/\\s+/g, ' ')\n .trim();\n}\nfunction tokensOf(value) {\n const s = normalizeTitle(value);\n return s ? new Set(s.split(' ')) : new Set();\n}\nfunction dice(a, b) {\n if (a.size === 0 || b.size === 0) return 0;\n let overlap = 0;\n for (const token of a) if (b.has(token)) overlap++;\n return (2 * overlap) / (a.size + b.size);\n}\nconst existingUrls = new Set();\nconst existingTitles = [];\nfor (const row of existing) {\n const url = row['Link URL'] || row.Link;\n if (url) existingUrls.add(canonicalUrl(url));\n const programme = String(row.Programme || '').trim();\n if (programme) existingTitles.push({ programme, tokens: tokensOf(programme) });\n}\nconst survivors = [];\nfor (const candidate of candidates) {\n const url = candidate.json['Link URL'] || candidate.json.Link;\n if (url && existingUrls.has(canonicalUrl(url))) { counts.exactDupe++; continue; }\n const candTokens = tokensOf(candidate.json.Programme);\n let best = { score: 0, programme: null };\n for (const known of existingTitles) {\n const score = dice(candTokens, known.tokens);\n if (score > best.score) best = { score, programme: known.programme };\n }\n const rounded = Math.round(best.score * 1000) / 1000;\n if (rounded >= FUZZY_DROP) { counts.fuzzyDupe++; continue; }\n if (rounded < FUZZY_KEEP) {\n counts.fuzzyKeep++;\n survivors.push({ json: { ...candidate.json, needsAiDupeCheck: false } });\n continue;\n }\n counts.aiReview++;\n survivors.push({ json: { ...candidate.json, needsAiDupeCheck: true, dupeClosestTitle: best.programme, dupeSimilarity: rounded } });\n}\nconsole.log(`Detect Duplicates: ${counts.candidates} candidates vs ${counts.existing} existing rows | exact-drop=${counts.exactDupe} fuzzy-drop=${counts.fuzzyDupe} fuzzy-keep=${counts.fuzzyKeep} ai-review=${counts.aiReview} surviving=${survivors.length}`);\nif (!survivors.length) return [{ json: { __noCandidates: true } }];\nreturn survivors;"
       },
-      "id": "2af27fdf-51ef-468a-a05b-acabe790a5cd",
+      "id": "8afa9415-a94e-4304-bfa5-db8fe7b3c5f5",
       "name": "Detect Duplicates",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5840,
-        5344
+        1568,
+        608
       ]
     },
     {
@@ -716,6 +1649,7 @@
         "conditions": {
           "options": {
             "caseSensitive": true,
+            "leftValue": "",
             "typeValidation": "strict",
             "version": 2
           },
@@ -734,13 +1668,13 @@
         },
         "options": {}
       },
-      "id": "a658dcc9-d12a-4a53-a906-9b089f44aa9d",
+      "id": "e707d9d4-da00-479c-9d62-52b0d050a3a2",
       "name": "Needs AI Dupe Check?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        6080,
-        5168
+        2240,
+        768
       ]
     },
     {
@@ -753,29 +1687,28 @@
         "messages": {
           "values": [
             {
-              "role": "system",
-              "content": "You compare two scholarship titles and answer whether they describe the same scholarship opportunity. Consider the university, programme, country, and funding type. Ignore differences in year, punctuation, word order, or marketing phrases like \"Fully Funded\". Reply with exactly one word: yes or no."
+              "content": "You compare two scholarship titles and answer whether they describe the same scholarship opportunity. Consider the university, programme, country, and funding type. Ignore differences in year, punctuation, word order, or marketing phrases like \"Fully Funded\". Reply with exactly one word: yes or no.",
+              "role": "system"
             },
             {
-              "role": "user",
               "content": "=Candidate: {{ $json.Programme }}\nExisting: {{ $json.dupeClosestTitle }}\nSame scholarship? Reply yes or no."
             }
           ]
         },
         "options": {}
       },
-      "id": "6f6af127-344c-4867-bdc6-2cfece2954e2",
+      "id": "49d9aa2c-0ac6-4c59-a71f-fb6a3be188f1",
       "name": "AI Dupe Check",
       "type": "@n8n/n8n-nodes-langchain.anthropic",
       "typeVersion": 1,
       "position": [
-        6320,
-        5056
+        2464,
+        960
       ],
       "credentials": {
         "anthropicApi": {
-          "id": "wagGoxAAxMzSHxoA",
-          "name": "BrewKeg - Claude"
+          "id": "vnE7ITsFVvbdqJuC",
+          "name": "Anthropic account"
         }
       }
     },
@@ -783,13 +1716,13 @@
       "parameters": {
         "jsCode": "const out = $input.first().json;\nconst verdict = String(out.text ?? out.content ?? out.response ?? JSON.stringify(out)).toLowerCase();\nconst isDupe = /^\\s*y(es)?\\b/.test(verdict);\nconst prev = $('Needs AI Dupe Check?').item.json;\nconsole.log(`AI Dupe Check: \"${prev.Programme}\" vs \"${prev.dupeClosestTitle}\" (similarity ${prev.dupeSimilarity}) -> ${isDupe ? 'DUPLICATE, skip fetch' : 'kept'}`);\nconst { needsAiDupeCheck, dupeClosestTitle, dupeSimilarity, ...rest } = prev;\nreturn [{ json: { ...rest, aiDupe: isDupe } }];"
       },
-      "id": "874ec9f1-739a-41c6-9b9e-d10c745ac136",
+      "id": "4fb76932-dea6-4960-a2c6-873dae2c526b",
       "name": "Parse Dupe Verdict",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6560,
-        5056
+        2816,
+        960
       ]
     },
     {
@@ -797,6 +1730,7 @@
         "conditions": {
           "options": {
             "caseSensitive": true,
+            "leftValue": "",
             "typeValidation": "strict",
             "version": 2
           },
@@ -816,389 +1750,14 @@
         },
         "options": {}
       },
-      "id": "b7e3c9d1-0000-4000-8000-01a1a4f124e1",
+      "id": "1e033cbb-2d8e-424c-8f27-57f5089933ca",
       "name": "AI Says Dupe?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        6800,
-        5056
+        3040,
+        960
       ]
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "triggerAtHour": 9
-            }
-          ]
-        }
-      },
-      "id": "9845c2ee-9cd8-46db-8f62-de1a83ba7aea",
-      "name": "Daily at 09:00",
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "position": [
-        4128,
-        5936
-      ]
-    },
-    {
-      "parameters": {
-        "documentId": {
-          "__rl": true,
-          "value": "1kcvjyGnvpDDgvnTSDPb8uyd_cW8vm5J1JH6fyxjiRqA",
-          "mode": "id"
-        },
-        "sheetName": {
-          "__rl": true,
-          "value": "gid=0",
-          "mode": "list",
-          "cachedResultName": "Sheet1",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1kcvjyGnvpDDgvnTSDPb8uyd_cW8vm5J1JH6fyxjiRqA/edit#gid=0"
-        },
-        "options": {}
-      },
-      "id": "453b4202-1e2c-4166-90ee-0dd5fb3c2ae0",
-      "name": "Read Tracker Rows",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.5,
-      "position": [
-        4352,
-        5936
-      ],
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "4Ief3qBET4FmcAo9",
-          "name": "ayosmart Sheet"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "jsCode": "const now = new Date();\nconst today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);\nconst thresholds = new Set([30, 14, 7, 3, 1]);\nfunction isoDate(value) {\n  if (value == null || value === '') return null;\n  if (typeof value === 'number' && value > 20000) { const d = new Date(Date.UTC(1899, 11, 30) + value * 86400000); return d.toISOString().slice(0, 10); }\n  const s = String(value).trim();\n  if (/^\\d{5}(\\.\\d+)?$/.test(s)) { const d = new Date(Date.UTC(1899, 11, 30) + Number(s) * 86400000); return d.toISOString().slice(0, 10); }\n  let m = s.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;\n  m = s.match(/^(\\d{1,2})[/. -](\\d{1,2})[/. -](\\d{4})$/);\n  if (m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;\n  const d = new Date(s); return Number.isNaN(d.valueOf()) ? null : d.toISOString().slice(0, 10);\n}\nfunction plainLink(value) {\n  const s = String(value == null ? '' : value).trim();\n  if (!s) return '';\n  const formula = s.match(/^=?\\s*HYPERLINK\\s*\\(\\s*(?:\"((?:[^\"]|\"\")*)\"|'((?:[^']|'')*)')/i);\n  if (formula) {\n    const raw = formula[1] != null ? formula[1].replace(/\"\"/g, '\"') : formula[2].replace(/''/g, \"'\");\n    return raw.trim();\n  }\n  if (/^https?:\\/\\//i.test(s)) return s;\n  if (/^www\\./i.test(s)) return 'https://' + s;\n  const embedded = s.match(/https?:\\/\\/[^\\s\"'<>]+/i);\n  return embedded ? embedded[0] : '';\n}\nreturn $input.all().flatMap(({ json }) => {\n  const status = String(json.Status || '').trim().toLowerCase();\n  if (status === 'accepted' || status === 'rejected') return [];\n  const deadlineIso = isoDate(json.Deadline);\n  if (!deadlineIso) return [];\n  const dayDiff = Math.round((Date.parse(deadlineIso + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86400000);\n  const lastSent = isoDate(json['Last Reminder']);\n  const eventId = String(json['Event ID'] || '').trim();\n  const linkUrlCell = json['Link URL'] != null && String(json['Link URL']).trim() !== ''\n    ? String(json['Link URL']).trim()\n    : plainLink(json.Link);\n  const applyUrl = linkUrlCell;\n  const description = [\n    'Scholarship: ' + String(json.Programme || '').trim(),\n    'Deadline: ' + String(json.Deadline || '').trim(),\n    'Status: ' + String(json.Status || 'Not Started').trim(),\n    applyUrl ? 'Apply here: ' + applyUrl : 'Open your tracker for the application link.'\n  ].join('\\n');\n  return [{\n    json: {\n      ...json,\n      rawLink: json.Link,\n      Link: applyUrl || String(json.Link || '').trim(),\n      applyUrl: applyUrl || String(json.Link || '').trim(),\n      calendarDescription: description,\n      deadlineIso,\n      deadlineEndIso: new Date(Date.parse(deadlineIso + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10),\n      todayIso: today,\n      daysUntilDeadline: dayDiff,\n      sendEmail: thresholds.has(dayDiff) && lastSent !== today,\n      calendarAction: eventId ? 'update' : 'create',\n      calendarEventId: eventId\n    }\n  }];\n});"
-      },
-      "id": "485bc13c-36eb-48fb-aa58-f7080095f936",
-      "name": "Prepare Reminders",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        4576,
-        5936
-      ]
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "leftValue": "={{ $json.sendEmail }}",
-              "rightValue": true,
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "id": "b4e58cd9-e6e9-4196-b6ff-4d06b57acada",
-      "name": "Email Reminder Due?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        4800,
-        5744
-      ]
-    },
-    {
-      "parameters": {
-        "sendTo": "bigsmartt@protonmail.com",
-        "subject": "=[{{ $json.daysUntilDeadline }} DAYS LEFT] {{ $json.Programme }}",
-        "message": "={{ (() => {\n  const esc = (value) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;').replace(/'/g, '&#39;');\n  const programme = esc($json.Programme);\n  const link = esc($json.applyUrl || $json['Link URL'] || '');\n  const deadline = esc($json.Deadline);\n  const status = esc($json.Status || 'Not Started');\n  const days = Number($json.daysUntilDeadline);\n  const remaining = days === 1 ? '1 day remaining' : `${days} days remaining`;\n  const action = link\n    ? '<a href=\"' + link + '\" style=\"display:inline-block;background:#1769aa;color:#ffffff;text-decoration:none;font-weight:700;padding:13px 20px;border-radius:7px;\">View scholarship and application details</a>' +\n      '<p style=\"margin:14px 0 0;font-size:13px;color:#64748b;line-height:1.6;\">If the button does not open, paste this link into your browser:<br><span style=\"color:#1769aa;word-break:break-all;\">' + link + '</span></p>'\n    : '<p style=\"margin:0;color:#9a4d00;line-height:1.6;\">No application link is saved for this row yet. Open your tracker to add one before applying.</p>';\n  return '<div style=\"margin:0;background:#f3f6fa;padding:28px 12px;font-family:Arial,Helvetica,sans-serif;color:#1f2937;\">' +\n    '<table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #dbe3ed;border-radius:12px;overflow:hidden;\">' +\n    '<tr><td style=\"background:#12304a;padding:24px 30px;color:#ffffff;\"><div style=\"font-size:13px;letter-spacing:1.2px;text-transform:uppercase;color:#b8d8f2;\">Scholarship Tracker</div><div style=\"font-size:24px;font-weight:700;margin-top:8px;\">Deadline reminder</div></td></tr>' +\n    '<tr><td style=\"padding:28px 30px;\"><p style=\"margin:0 0 12px;font-size:16px;\">Hello,</p><p style=\"margin:0 0 22px;color:#475569;line-height:1.6;\">This scholarship deadline is coming up. Review the details and make sure your application is ready.</p>' +\n    '<div style=\"display:inline-block;background:#fff4e5;color:#9a4d00;border-radius:20px;padding:8px 14px;font-size:14px;font-weight:700;margin-bottom:18px;\">' + esc(remaining) + '</div>' +\n    '<h1 style=\"font-size:22px;line-height:1.35;color:#12304a;margin:0 0 20px;\">' + programme + '</h1>' +\n    '<table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"border-collapse:collapse;margin-bottom:22px;\">' +\n    '<tr><td style=\"padding:11px 0;border-bottom:1px solid #e7edf3;color:#64748b;width:130px;\">Deadline</td><td style=\"padding:11px 0;border-bottom:1px solid #e7edf3;font-weight:600;\">' + deadline + '</td></tr>' +\n    '<tr><td style=\"padding:11px 0;color:#64748b;\">Tracker status</td><td style=\"padding:11px 0;font-weight:600;\">' + status + '</td></tr></table>' +\n    action +\n    '<p style=\"margin:24px 0 0;color:#475569;line-height:1.6;\">Check the official page for the latest requirements and submit before the deadline. If you have already applied, update the scholarship status in your tracker.</p>' +\n    '<p style=\"margin:24px 0 0;line-height:1.6;\">Regards,<br><strong>Scholarship Tracker.</strong></p></td></tr>' +\n    '<tr><td style=\"background:#f8fafc;padding:15px 30px;color:#718096;font-size:12px;line-height:1.5;\">This is an automated reminder based on the deadline and status recorded in your scholarship tracker.</td></tr></table></div>';\n})() }}",
-        "options": {
-          "appendAttribution": false
-        }
-      },
-      "id": "778c32c4-83c4-403c-9ad2-e148eeaf179d",
-      "name": "Send Gmail Reminder",
-      "type": "n8n-nodes-base.gmail",
-      "typeVersion": 2.1,
-      "position": [
-        5024,
-        5744
-      ],
-      "webhookId": "24bbce89-f4d3-45cc-901c-44abf6567c1c",
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "guWENm6G1PcUASDw",
-          "name": "Gmail account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "operation": "update",
-        "documentId": {
-          "__rl": true,
-          "value": "1kcvjyGnvpDDgvnTSDPb8uyd_cW8vm5J1JH6fyxjiRqA",
-          "mode": "id"
-        },
-        "sheetName": {
-          "__rl": true,
-          "value": "gid=0",
-          "mode": "list",
-          "cachedResultName": "Sheet1"
-        },
-        "columns": {
-          "mappingMode": "defineBelow",
-          "value": {
-            "Programme": "={{ $('Prepare Reminders').item.json.Programme }}",
-            "Last Reminder": "={{ $('Prepare Reminders').item.json.todayIso }}"
-          },
-          "matchingColumns": [
-            "Programme"
-          ],
-          "schema": [
-            {
-              "id": "Programme",
-              "displayName": "Programme",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "Last Reminder",
-              "displayName": "Last Reminder",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false
-            }
-          ]
-        },
-        "options": {
-          "cellFormat": "USER_ENTERED"
-        }
-      },
-      "id": "f17f56e6-9895-4a4b-9a89-571cc9f5f9a3",
-      "name": "Mark Reminder Sent",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.5,
-      "position": [
-        5472,
-        5744
-      ],
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "4Ief3qBET4FmcAo9",
-          "name": "ayosmart Sheet"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "leftValue": "={{ $json.calendarAction }}",
-              "rightValue": "create",
-              "operator": {
-                "type": "string",
-                "operation": "equals"
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "id": "81cce989-055b-4bb6-9735-37493a960f64",
-      "name": "Calendar Event Missing?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        4800,
-        6032
-      ]
-    },
-    {
-      "parameters": {
-        "calendar": {
-          "__rl": true,
-          "value": "primary",
-          "mode": "list",
-          "cachedResultName": "Primary Calendar"
-        },
-        "start": "={{ $json.deadlineIso }}",
-        "end": "={{ $json.deadlineEndIso }}",
-        "useDefaultReminders": false,
-        "additionalFields": {
-          "allday": true,
-          "description": "={{ $json.calendarDescription }}",
-          "summary": "=[Scholarship Deadline] {{ $json.Programme }}"
-        },
-        "remindersUi": {
-          "remindersValues": [
-            {
-              "method": "email",
-              "minutes": 1440
-            }
-          ]
-        }
-      },
-      "id": "0989c83e-45c8-4399-825f-3d2e169aec00",
-      "name": "Create Calendar Event",
-      "type": "n8n-nodes-base.googleCalendar",
-      "typeVersion": 1.3,
-      "position": [
-        5024,
-        5936
-      ],
-      "credentials": {
-        "googleCalendarOAuth2Api": {
-          "id": "X7Efq5DaJ7aouAlw",
-          "name": "Google Calendar account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "operation": "update",
-        "calendar": {
-          "__rl": true,
-          "value": "primary",
-          "mode": "list",
-          "cachedResultName": "Primary Calendar"
-        },
-        "eventId": "={{ $json.calendarEventId }}",
-        "updateFields": {
-          "description": "={{ $json.calendarDescription }}",
-          "end": "={{ $json.deadlineEndIso }}",
-          "start": "={{ $json.deadlineIso }}",
-          "summary": "=[Scholarship Deadline] {{ $json.Programme }}"
-        }
-      },
-      "id": "73511028-b1e4-4992-a6ed-3cca49e290fa",
-      "name": "Update Calendar Event",
-      "type": "n8n-nodes-base.googleCalendar",
-      "typeVersion": 1.3,
-      "position": [
-        5024,
-        6128
-      ],
-      "credentials": {
-        "googleCalendarOAuth2Api": {
-          "id": "X7Efq5DaJ7aouAlw",
-          "name": "Google Calendar account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "operation": "update",
-        "documentId": {
-          "__rl": true,
-          "value": "1kcvjyGnvpDDgvnTSDPb8uyd_cW8vm5J1JH6fyxjiRqA",
-          "mode": "id"
-        },
-        "sheetName": {
-          "__rl": true,
-          "value": "gid=0",
-          "mode": "list",
-          "cachedResultName": "Sheet1"
-        },
-        "columns": {
-          "mappingMode": "defineBelow",
-          "value": {
-            "Programme": "={{ $('Prepare Reminders').item.json.Programme }}",
-            "Event ID": "={{ $json.id || $('Prepare Reminders').item.json.calendarEventId }}"
-          },
-          "matchingColumns": [
-            "Programme"
-          ],
-          "schema": [
-            {
-              "id": "Programme",
-              "displayName": "Programme",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "Event ID",
-              "displayName": "Event ID",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": false
-            }
-          ]
-        },
-        "options": {
-          "cellFormat": "USER_ENTERED"
-        }
-      },
-      "id": "dff981cb-0207-44b0-924a-3c1250be2789",
-      "name": "Save Calendar Event ID",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.5,
-      "position": [
-        5248,
-        6032
-      ],
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "4Ief3qBET4FmcAo9",
-          "name": "ayosmart Sheet"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "operation": "addLabels",
-        "messageId": "={{ $('Send Gmail Reminder').item.json.id }}",
-        "labelIds": [
-          "Label_3821124078071285402"
-        ]
-      },
-      "id": "b94f5ab5-4ea1-4298-8f34-ffb2a7cced84",
-      "name": "Label Sent Reminder",
-      "type": "n8n-nodes-base.gmail",
-      "typeVersion": 2.1,
-      "position": [
-        5248,
-        5744
-      ],
-      "webhookId": "ec384ee7-9048-4a57-bd8d-cd5282a475a1",
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "guWENm6G1PcUASDw",
-          "name": "Gmail account"
-        }
-      }
     },
     {
       "parameters": {
@@ -1225,562 +1784,134 @@
         },
         "options": {}
       },
+      "id": "1667d2e2-b55a-4ee8-8933-2469d4765dd5",
+      "name": "Any Survivors?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        6080,
-        5344
-      ],
-      "id": "any-survivors-if-001",
-      "name": "Any Survivors?"
+        1792,
+        608
+      ]
     },
     {
       "parameters": {},
+      "id": "34c39205-8c29-42dd-8b8a-e185d81868de",
+      "name": "Scrape Pass Complete",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        4352,
-        5728
+        2240,
+        288
       ],
-      "id": "scrape-pass-complete-001",
-      "name": "Scrape Pass Complete",
       "executeOnce": true
     },
     {
+      "parameters": {
+        "jsCode": "function isoDate(value) {\n  if (value == null || value === '') return null;\n  if (typeof value === 'number' && value > 20000) {\n    const d = new Date(Date.UTC(1899, 11, 30) + value * 86400000);\n    return d.toISOString().slice(0, 10);\n  }\n  const s = String(value).replace(/\\u00a0/g, ' ').replace(/\\s*\\*+\\s*$/g, '').trim();\n  if (/^\\d{5}(\\.\\d+)?$/.test(s)) {\n    const d = new Date(Date.UTC(1899, 11, 30) + Number(s) * 86400000);\n    return d.toISOString().slice(0, 10);\n  }\n  let m = s.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;\n  m = s.match(/^(\\d{1,2})[/. -](\\d{1,2})[/. -](\\d{4})$/);\n  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  const months = {\n    january: '01', february: '02', march: '03', april: '04', may: '05', june: '06',\n    july: '07', august: '08', september: '09', october: '10', november: '11', december: '12'\n  };\n  m = s.match(/^([A-Za-z]+)\\s+(\\d{1,2}),?\\s+(\\d{4})$/);\n  if (m && months[m[1].toLowerCase()]) {\n    return `${m[3]}-${months[m[1].toLowerCase()]}-${m[2].padStart(2, '0')}`;\n  }\n  m = s.match(/^(\\d{1,2})\\s+([A-Za-z]+),?\\s+(\\d{4})$/);\n  if (m && months[m[2].toLowerCase()]) {\n    return `${m[3]}-${months[m[2].toLowerCase()]}-${m[1].padStart(2, '0')}`;\n  }\n  return null;\n}\n\nconst item = $input.first().json;\nconst iso = isoDate(item.Deadline);\nreturn [{ json: { ...item, Deadline: iso || item.Deadline } }];\n"
+      },
       "id": "d32a61d4-fd76-48cc-a25b-3098ddc407fa",
       "name": "Normalize Deadline",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5296,
+        6304,
         560
-      ],
+      ]
+    },
+    {
       "parameters": {
-        "jsCode": "// Normalize Deadline node code (Phase 2, Part A). Reuses the exact isoDate()\n// parser from Prepare Reminders so sheet and reminder behavior stay identical.\nfunction isoDate(value) {\nif (value == null || value === '') return null;\nif (typeof value === 'number' && value > 20000) { const d = new Date(Date.UTC(1899, 11, 30) + value * 86400000); return d.toISOString().slice(0, 10); }\nconst s = String(value).trim();\nif (/^\\d{5}(\\.\\d+)?$/.test(s)) { const d = new Date(Date.UTC(1899, 11, 30) + Number(s) * 86400000); return d.toISOString().slice(0, 10); }\nlet m = s.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\nif (m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;\nm = s.match(/^(\\d{1,2})[/. -](\\d{1,2})[/. -](\\d{4})$/);\nif (m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;\nconst d = new Date(s); return Number.isNaN(d.valueOf()) ? null : d.toISOString().slice(0, 10);\n}\nconst item = $input.first().json;\nconst iso = isoDate(item.Deadline);\nreturn [{ json: { ...item, Deadline: iso || item.Deadline } }];\n"
-      }
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "canonical-url-present",
+              "leftValue": "={{ Boolean($json.canonicalDetailUrl) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5d217113-6bac-4e17-bf2f-6391045a9116",
+      "name": "Canonical Page?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        4160,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.canonicalDetailUrl }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "755b12c7-afc6-4712-b512-842e28ae8498",
+      "name": "Fetch Canonical Page",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        4384,
+        528
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1500,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "text",
+              "cssSelector": "body"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2a6681f6-fbce-4c98-992a-314928a03d65",
+      "name": "Extract Canonical Content",
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        4608,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const base = $('Parse Summary Fields (Regex)').item.json || {};\nconst text = $json.text;\nif (!text || $json.error) return [{ json: base }];\n\nfunction tidyStar(value) {\n  if (value == null) return null;\n  const s = String(value)\n    .replace(/\\u00a0/g, ' ')\n    .replace(/\\s*\\[[^\\]]*\\]/g, ' ')\n    .replace(/\\s*\\*+\\s*/g, ' ')\n    .replace(/\\s+/g, ' ')\n    .trim();\n  return s || null;\n}\n\nfunction parseArticle(fullRaw, listing) {\n  const programmeLink = {\n    Programme: listing.Programme || null,\n    Link: listing.Link || null,\n    SourceStudyLevel: listing.SourceStudyLevel || null\n  };\n\n  let raw = String(fullRaw || '').replace(/\\s+/g, ' ').trim();\n  const startMatch = raw.search(/\\bSUMMARY\\b/i);\n  const endMatch = raw.search(/SCHOLARSHIP REMINDER|MORE SCHOLARSHIPS ABROAD|MORE OPPORTUNITIES|FOLLOW US\\b|JOIN ANY OF THESE WHATSAPP/i);\n  if (startMatch >= 0) {\n    raw = raw.slice(startMatch);\n    const articleEnd = endMatch > startMatch ? endMatch - startMatch : raw.length;\n    raw = raw.slice(0, articleEnd);\n  }\n  raw = raw.slice(0, 8000);\n\n  const labels = ['Host Country', 'Host', 'Study Abroad', 'Category', 'Eligible Countries', 'Reward', 'Deadline', 'Scholarship Alerts'];\n  function grab(label) {\n    const stop = labels.filter((item) => item !== label).map((item) => item.replace(/ /g, '\\\\s+')).join('|');\n    const re = new RegExp(label.replace(/ /g, '\\\\s+') + '\\\\s*:?\\\\s*(.*?)(?=\\\\s(?:' + stop + ')\\\\s*:|$)', 'i');\n    const match = raw.match(re);\n    return match ? tidyStar(match[1]) : null;\n  }\n\n  const HostCountry = grab('Host Country') || listing.HostCountry || null;\n  const Host = grab('Host');\n  const Category = grab('Category') || listing.Category || null;\n  const EligibleCountries = grab('Eligible Countries');\n  const Reward = grab('Reward') || listing['Funding Type'] || null;\n  const Deadline = grab('Deadline') || listing.Deadline || null;\n\n  let universityGuess = listing.UniversityGuess || null;\n  const uniDirect = raw.match(/\\b([A-Z][A-Za-z.'-]+(?:\\s+(?:of|and|the|in|for|[A-Z][A-Za-z.'-]+)){0,6}\\s+(?:University|Institute|College|School))\\b/);\n  if (uniDirect) {\n    const guess = uniDirect[1].trim();\n    if (!/^(a|an|the|uk|to)\\s/i.test(guess) && !/recognized university/i.test(guess) && guess.length < 80) universityGuess = guess;\n  }\n\n  const degreeSource = `${programmeLink.Programme || ''} ${Category || ''} ${raw}`;\n  const degreeMatch = degreeSource.match(/\\b(Undergraduates?|Bachelor(?:'s|s)?|BSc|BA|LLB|Masters?|Postgraduate|PhD|Doctoral)\\b/i);\n  const documentsMatch = raw.match(/(?:Required Documents|Documents Required|Application Documents)\\s*:?\\s*([\\s\\S]{0,900}?)(?=\\s+(?:Eligibility|Application Deadline|How to Apply|Scholarship Benefits|Benefits|Reward|Deadline|Scholarship Overview)\\s*:|$)/i);\n  const requirements = raw.match(/(?:SCHOLARSHIP REQUIREMENTS|ELIGIBILITY REQUIREMENTS|To (?:apply|be considered)[^.!]{0,240})/i);\n  const eligibilityRaw = [EligibleCountries, requirements ? tidyStar(requirements[0]).slice(0, 240) : null]\n    .filter(Boolean)\n    .join(' | ') || listing['Eligibility Notes Raw'] || null;\n\n  return {\n    ...listing,\n    ...programmeLink,\n    Host: Host || HostCountry || listing.Host,\n    HostCountry,\n    Category,\n    'Funding Type': Reward,\n    Deadline,\n    'Eligibility Notes Raw': eligibilityRaw || listing['Eligibility Notes Raw'] || null,\n    UniversityGuess: universityGuess,\n    DegreeLevelGuess: degreeMatch ? degreeMatch[1] : listing.DegreeLevelGuess || programmeLink.SourceStudyLevel || null,\n    DocumentsSnippet: documentsMatch ? documentsMatch[0].slice(0, 600) : listing.DocumentsSnippet || null,\n    pageExcerpt: raw.slice(0, 2500) || listing.pageExcerpt\n  };\n}\n\nreturn [{ json: parseArticle(text, base) }];\n"
+      },
+      "id": "c5dc57e8-abbd-4a1a-ab94-cea75edd36c5",
+      "name": "Merge Canonical Fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4832,
+        528
+      ]
     }
   ],
-  "pinData": {},
-  "connections": {
-    "Append to Tracker": {
-      "main": [
-        [
-          {
-            "node": "Wait1",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Message a model": {
-      "main": [
-        [
-          {
-            "node": "Clean AI Output & Merge",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Loop Over Items1": {
-      "main": [
-        [
-          {
-            "node": "Scrape Pass Complete",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Needs AI Dupe Check?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Wait1": {
-      "main": [
-        [
-          {
-            "node": "Loop Over Items1",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Config": {
-      "main": [
-        [
-          {
-            "node": "Fetch Listing Page",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Fetch Listing Page": {
-      "main": [
-        [
-          {
-            "node": "Listing Fetch Failed?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Listing Fetch Failed?": {
-      "main": [
-        [
-          {
-            "node": "Log Listing Error (stop here)",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Extract Titles & Links",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Extract Titles & Links": {
-      "main": [
-        [
-          {
-            "node": "Build & Validate Link List",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Build & Validate Link List": {
-      "main": [
-        [
-          {
-            "node": "Read Existing Rows",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Fetch Detail Page": {
-      "main": [
-        [
-          {
-            "node": "Detail Fetch Failed?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Detail Fetch Failed?": {
-      "main": [
-        [
-          {
-            "node": "Mark Unreachable",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Extract Detail Content",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Mark Unreachable": {
-      "main": [
-        [
-          {
-            "node": "Normalize Deadline",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Extract Detail Content": {
-      "main": [
-        [
-          {
-            "node": "Parse Summary Fields (Regex)",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Parse Summary Fields (Regex)": {
-      "main": [
-        [
-          {
-            "node": "Check Eligibility Exclusions",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Check Eligibility Exclusions": {
-      "main": [
-        [
-          {
-            "node": "Masters Programme?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Still Eligible?": {
-      "main": [
-        [
-          {
-            "node": "Message a model",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Mark Not Eligible",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Mark Not Eligible": {
-      "main": [
-        [
-          {
-            "node": "Normalize Deadline",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Clean AI Output & Merge": {
-      "main": [
-        [
-          {
-            "node": "Normalize Deadline",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Masters Programme?": {
-      "main": [
-        [
-          {
-            "node": "Still Eligible?",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Wait1",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Read Existing Rows": {
-      "main": [
-        [
-          {
-            "node": "Detect Duplicates",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Detect Duplicates": {
-      "main": [
-        [
-          {
-            "node": "Any Survivors?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Needs AI Dupe Check?": {
-      "main": [
-        [
-          {
-            "node": "AI Dupe Check",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Fetch Detail Page",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "AI Dupe Check": {
-      "main": [
-        [
-          {
-            "node": "Parse Dupe Verdict",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Parse Dupe Verdict": {
-      "main": [
-        [
-          {
-            "node": "AI Says Dupe?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "AI Says Dupe?": {
-      "main": [
-        [
-          {
-            "node": "Wait1",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Fetch Detail Page",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Daily at 09:00": {
-      "main": [
-        [
-          {
-            "node": "Config",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Read Tracker Rows": {
-      "main": [
-        [
-          {
-            "node": "Prepare Reminders",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Prepare Reminders": {
-      "main": [
-        [
-          {
-            "node": "Email Reminder Due?",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Calendar Event Missing?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Email Reminder Due?": {
-      "main": [
-        [
-          {
-            "node": "Send Gmail Reminder",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Send Gmail Reminder": {
-      "main": [
-        [
-          {
-            "node": "Label Sent Reminder",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Calendar Event Missing?": {
-      "main": [
-        [
-          {
-            "node": "Create Calendar Event",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Update Calendar Event",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Create Calendar Event": {
-      "main": [
-        [
-          {
-            "node": "Save Calendar Event ID",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Update Calendar Event": {
-      "main": [
-        [
-          {
-            "node": "Save Calendar Event ID",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Label Sent Reminder": {
-      "main": [
-        [
-          {
-            "node": "Mark Reminder Sent",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Any Survivors?": {
-      "main": [
-        [
-          {
-            "node": "Scrape Pass Complete",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Loop Over Items1",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Log Listing Error (stop here)": {
-      "main": [
-        [
-          {
-            "node": "Scrape Pass Complete",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Scrape Pass Complete": {
-      "main": [
-        [
-          {
-            "node": "Read Tracker Rows",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Normalize Deadline": {
-      "main": [
-        [
-          {
-            "node": "Append to Tracker",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    }
-  },
-  "active": false,
-  "settings": {
-    "executionOrder": "v1",
-    "binaryMode": "separate",
-    "availableInMCP": true,
-    "timezone": "Africa/Lagos"
-  },
-  "versionId": "09062b03-56a1-43e9-b4c3-01d7761e83c7",
   "meta": {
     "templateCredsSetupCompleted": true,
-    "instanceId": "48b4433b051db717bd67c78e0fac84bc5e26aa8e759e32632b696407dc123009"
-  },
-  "nodeGroups": [],
-  "id": "aWKMl3KA43f3wsYE",
-  "tags": [
-    {
-      "updatedAt": "2026-10-29T15:35:43.416Z",
-      "createdAt": "2026-10-29T15:35:43.416Z",
-      "id": "N9MdmMj0d7dkclx8",
-      "name": "Youtube"
-    },
-    {
-      "updatedAt": "2026-11-02T10:46:56.532Z",
-      "createdAt": "2026-11-02T10:46:56.532Z",
-      "id": "OjY0YrX2ddCQ3zBu",
-      "name": "scholarship-tracker"
-    },
-    {
-      "updatedAt": "2026-11-02T10:46:56.424Z",
-      "createdAt": "2026-11-02T10:46:56.424Z",
-      "id": "uPQGxmU6DHL5F2Yl",
-      "name": "n8n"
-    }
-  ]
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp"
+  }
 }

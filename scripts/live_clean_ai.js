@@ -34,6 +34,15 @@ function tidy(value) {
   return s || null;
 }
 
+function cleanProgramme(value) {
+  let s = tidy(value);
+  if (!s) return null;
+  s = s.replace(/\s*\|\s*(fully funded|full scholarship|step-by-step.*|how to.*)\b.*$/i, '');
+  s = s.replace(/\s*\((fully funded|full scholarship)\)\s*$/i, '');
+  s = s.replace(/\s*\.{2,}$/g, '').trim();
+  return s || tidy(value);
+}
+
 function hyperlink(value) {
   const link = tidy(value);
   if (!link) return null;
@@ -57,6 +66,7 @@ function shortFundingType(value) {
   if (/full scholarship|fully funded/.test(lower)) return 'Full Scholarship';
   if (/tuition waiver/.test(lower)) return 'Tuition Waiver';
   if (/partial/.test(lower)) return 'Partial Scholarship';
+  s = s.replace(/\s*No IELTS Required.*$/i, '').trim();
   const first = s.split('|')[0].trim();
   return first || s;
 }
@@ -83,15 +93,31 @@ function benefitsWithoutFundingType(value, fundingType) {
   return remaining.length ? remaining.join('; ') : null;
 }
 
-function extractCountry(country, host) {
-  const fromCountry = tidy(country);
-  if (fromCountry && !/https?:|category|host country/i.test(fromCountry) && fromCountry.length < 60) {
-    return fromCountry.split(',')[0].trim();
+function extractCountry(country, host, hostCountry) {
+  const sources = [country, hostCountry, host];
+  for (const source of sources) {
+    const text = String(source || '');
+    const labeled = text.match(/(?:Host Country|Country)\s*:?\s*([^\[\*|,/]+)/i);
+    if (labeled) {
+      const value = tidy(labeled[1]);
+      if (value && value.length < 60 && !/https?:|category|eligible/i.test(value)) return value.split(',')[0].trim();
+    }
+    const simple = tidy(source);
+    if (simple && simple.length < 40 && !/https?:|category|\//.test(simple) && /^[A-Z]/.test(simple)) {
+      return simple.split(/[,|]/)[0].trim();
+    }
   }
-  const hostText = String(host || '');
-  const m = hostText.match(/Host Country:\s*([^\[\*]+)/i);
-  if (m) return tidy(m[1].split(',')[0]);
-  return fromCountry;
+  return null;
+}
+
+function usableUniversity(value) {
+  const s = tidy(value);
+  if (!s) return null;
+  if (/^(a|an|the|uk|to|winners)\s+/i.test(s)) return null;
+  if (/recognized university|activate tracker|scholarship details/i.test(s)) return null;
+  if (s.length < 4 || s.length > 80) return null;
+  if (!/university|institute|college|school|foundation/i.test(s)) return null;
+  return s;
 }
 
 function extractDegreeLevel(degree, category) {
@@ -114,14 +140,14 @@ const cleaned = String(rawText)
 
 function fallback(status) {
   return {
-    Programme: tidy(prev.Programme || item.Programme),
+    Programme: cleanProgramme(prev.Programme || item.Programme),
     Link: hyperlink(prev.Link || item.Link || null),
     'Link URL': plainLinkUrl(prev.Link || item.Link || null),
-    University: tidy(prev.UniversityGuess),
-    Country: extractCountry(null, prev.Host),
+    University: usableUniversity(prev.UniversityGuess),
+    Country: extractCountry(null, prev.Host, prev.HostCountry),
     Field: null,
     'Funding Type': shortFundingType(prev['Funding Type']),
-    Benefits: null,
+    Benefits: benefitsWithoutFundingType(prev['Funding Type'], shortFundingType(prev['Funding Type'])),
     'Degree Level': extractDegreeLevel(prev.DegreeLevelGuess, prev.Category),
     'Eligibility Notes': tidy(prev['Eligibility Notes Raw']),
     'Documents Required': null,
@@ -129,7 +155,7 @@ function fallback(status) {
     Status: status,
     'Date Applied': null,
     'Referees Contacted': null,
-    Priority: null,
+    Relevance: null
   };
 }
 
@@ -142,22 +168,26 @@ try {
 
 if (Array.isArray(parsed)) parsed = parsed[0] || {};
 
-if (!parsed.University && prev.UniversityGuess) parsed.University = prev.UniversityGuess;
-if (!parsed['Degree Level'] && prev.DegreeLevelGuess) parsed['Degree Level'] = prev.DegreeLevelGuess;
-if (!parsed.Country && prev.Host) parsed.Country = prev.Host;
-if (parsed.Benefits === undefined) parsed.Benefits = null;
-
-parsed.Programme = tidy(parsed.Programme || prev.Programme);
-parsed.University = tidy(parsed.University);
-parsed.Country = extractCountry(parsed.Country, prev.Host);
+parsed.Programme = cleanProgramme(parsed.Programme || prev.Programme);
+parsed.University = usableUniversity(parsed.University) || usableUniversity(prev.UniversityGuess);
+parsed.Country = extractCountry(parsed.Country, prev.Host, prev.HostCountry);
 parsed.Field = parsed.Field == null ? null : tidy(parsed.Field);
 parsed['Funding Type'] = shortFundingType(parsed['Funding Type'] || prev['Funding Type']);
-parsed.Benefits = benefitsWithoutFundingType(parsed.Benefits, parsed['Funding Type']);
+parsed.Benefits = benefitsWithoutFundingType(
+  parsed.Benefits || prev['Funding Type'],
+  parsed['Funding Type']
+);
 parsed['Degree Level'] = extractDegreeLevel(
   parsed['Degree Level'] || prev.DegreeLevelGuess,
   prev.Category
 );
-parsed['Eligibility Notes'] = tidy(parsed['Eligibility Notes']);
+let eligibility = tidy(parsed['Eligibility Notes']);
+const rawNotes = tidy(prev['Eligibility Notes Raw']);
+if (!eligibility || eligibility.length < 25 || /owner_header|eligible countries \*/i.test(eligibility)) {
+  eligibility = rawNotes || eligibility;
+}
+if (eligibility && eligibility.length > 280) eligibility = eligibility.slice(0, 277) + '...';
+parsed['Eligibility Notes'] = eligibility;
 parsed['Documents Required'] = parsed['Documents Required'] == null ? null : tidy(parsed['Documents Required']);
 parsed.Deadline = tidy(parsed.Deadline || prev.Deadline);
 const allowedStatuses = ['Not Started', 'Researching', 'Documents in Progress', 'Submitted', 'Interview Stage', 'Accepted', 'Rejected'];
@@ -167,6 +197,11 @@ parsed.Link = hyperlink(rawLinkSource);
 parsed['Link URL'] = plainLinkUrl(rawLinkSource) || plainLinkUrl(item.Link || null);
 parsed['Date Applied'] = parsed['Date Applied'] ?? null;
 parsed['Referees Contacted'] = parsed['Referees Contacted'] ?? null;
-parsed.Priority = ['High', 'Medium', 'Low'].includes(parsed.Priority) ? parsed.Priority : null;
+const relevanceNum = Number(parsed.CareerRelevance);
+parsed.Relevance = Number.isFinite(relevanceNum)
+  ? Math.max(0, Math.min(1, Math.round(relevanceNum * 100) / 100))
+  : null;
+delete parsed.Priority;
+delete parsed.CareerRelevance;
 
 return [{ json: parsed }];
