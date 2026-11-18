@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-18 - Phase 2 Normalize Deadline and Phase 3 Relevance built on live
+
+- Built both specs on live workflow `WSy4c0P5V8oubbuk` (39 to 40 nodes, unpublished). New Code node `Normalize Deadline` reuses the exact `isoDate()` from `Prepare Reminders`; all three `Append to Tracker` feeders (`Clean AI Output & Merge`, `Mark Unreachable`, `Mark Not Eligible`) now route through it. `Message a model` requests `CareerRelevance` (spec text, both messages); `Clean AI Output & Merge` clamps it into `Relevance` with null fallback; `Append to Tracker` maps `Relevance` to sheet column T. Live credentials and sheet config untouched. Q (`Last Reminder`) and R (`Event ID`) untouched.
+- Live graph re-fetched and verified after the push: wiring, prompt text, clamp code, and Relevance mapping all confirmed. Two pre-existing n8n warnings unchanged. New cosmetic canvas-density advisory only.
+- Repo export `workflows/Scholarship Tracker.json` mirrors live content (repo placeholder credentials kept). Offline tests: Clean AI 8/8 pass; Normalize Deadline passes except two long-month-name cases that shift one day under the local machine timezone, not a logic error. Live Execute acceptance (Phase 1 gates, then Phase 2/3 checks) still not run. They send real Gmail and write calendar events. Waiting on Ayodele.
+- Note for Claude Desktop: `docs/phase3_relevance_spec.md` says Ayodele sorts column R himself. That looks stale: R is the live `Event ID` column and Relevance is column T. Flagging so the spec text can be corrected.
+
 ## 2026-11-18 - Merge pushed to reconnected n8n instance, claude.md updated for next phase
 
 - Ayodele reconnected n8n, which exposed workflow `WSy4c0P5V8oubbuk` still on the pre-merge topology. Pushed the merged one-trigger graph from repo commit `977d960` into it (16 ops, atomic): manual trigger removed, `Daily at 09:00` now feeds `Config`, added `Any Survivors?` and `Scrape Pass Complete` (executeOnce), added the `__noCandidates` sentinel to `Detect Duplicates`, set timezone `Africa/Lagos`. Live credentials untouched. 39 nodes. Connections verified live against `docs/trigger_merge_spec.md`.

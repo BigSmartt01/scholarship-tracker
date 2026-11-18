@@ -1,32 +1,31 @@
-# Pipeline changes: one-trigger merge
+# Pipeline changes: Phase 2 Normalize Deadline + Phase 3 Relevance
 
-## What changed
+## What changed (live workflow `WSy4c0P5V8oubbuk`, 39 -> 40 nodes)
 
-Built `docs/trigger_merge_spec.md` on live workflow `7F3B6BbU69BbQyBg` and in `workflows/Scholarship Tracker.json`.
+Phase 2 Part A, per `docs/phase2_date_priority_spec.md`:
+1. New Code node `Normalize Deadline` (n8n-nodes-base.code v2, [5296, 560]) with the exact `isoDate()` parser from `Prepare Reminders`.
+2. Removed edges `Clean AI Output & Merge` -> `Append to Tracker`, `Mark Unreachable` -> `Append to Tracker`, `Mark Not Eligible` -> `Append to Tracker`.
+3. Added edges from those three feeders into `Normalize Deadline`, plus `Normalize Deadline` -> `Append to Tracker`. `Append to Tracker` -> `Wait1` untouched. `Append to Tracker` Deadline mapping unchanged (`={{ $json.Deadline }}`).
 
-1. Removed `When clicking 'Execute workflow'` and its edge into `Config`.
-2. Removed `Daily at 09:00` -> `Read Tracker Rows`. Added `Daily at 09:00` -> `Config`.
-3. `Detect Duplicates` returns `[{ json: { __noCandidates: true } }]` when `survivors` is empty, then `return survivors`.
-4. New IF `Any Survivors?`: true (`$json.__noCandidates`) -> `Scrape Pass Complete`. False -> `Loop Over Items1`.
-5. New NoOp `Scrape Pass Complete` with `executeOnce: true`. Inputs: `Loop Over Items1` output 0, `Log Listing Error (stop here)`, `Any Survivors?` true. Output: `Read Tracker Rows`.
-6. Workflow timezone `Africa/Lagos`.
+Phase 3, per `docs/phase3_relevance_spec.md`:
+4. `Message a model`: system prompt gains the CareerRelevance instruction (spec text, appended after the JSON-only sentence). User message field list gains `CareerRelevance`. modelId `claude-haiku-4.5` and live Anthropic credential untouched.
+5. `Clean AI Output & Merge`: `fallback()` gains `Relevance: null,`; after the Priority clamp gains the two-line `relevanceNum`/`parsed.Relevance` clamp (spec text). One cosmetic note: the live push decodes ` ` to the literal char in `tidy()`; the regex is identical, zero behavior change.
+6. `Append to Tracker`: column value and schema gain `Relevance` (`={{ $json.Relevance }}`, string, not a match column). Sheet config (documentId, gid=0, options) and live Sheets credential untouched. Columns Q (`Last Reminder`) and R (`Event ID`) untouched.
 
-Masters gate, duplicate thresholds 0.5 / 0.85, Link / Link URL, Status values, recipient, reminder days, and Programme write-back were not edited.
+Masters gate, duplicate thresholds, Link / Link URL, Status values, recipient, reminder days untouched. Pushed as four sequential atomic batches (wiring, Clean AI code, prompt, Append mapping); each intermediate state was a functional graph.
 
 ## Where it lives
 
-- Live: `7F3B6BbU69BbQyBg`, unpublished, https://lawana-genial-scarlette.ngrok-free.dev/workflow/7F3B6BbU69BbQyBg
-- Repo: `workflows/Scholarship Tracker.json` (39 nodes)
-- Spec: `docs/trigger_merge_spec.md`, copied to `.pipeline/spec.md`
+- Live: `WSy4c0P5V8oubbuk`, unpublished, 40 nodes, timezone `Africa/Lagos`.
+- Repo: `workflows/Scholarship Tracker.json` (40 nodes) mirrors live content; repo placeholder credentials kept (`ayosmart Sheet`, `BrewKeg - Claude`). Do not re-import the JSON over the live workflow.
+- Specs: `docs/phase2_date_priority_spec.md`, `docs/phase3_relevance_spec.md`.
 
 ## Checks
 
-Live graph checked after the MCP update: one trigger, three inputs into `Scrape Pass Complete`, `executeOnce` true, sentinel line present, timezone `Africa/Lagos`. Pre-existing n8n warnings on `Create Calendar Event` (`allday` must be `yes`) and `AI Dupe Check` message role were left as they were.
+Live graph re-fetched after the final push and verified: all three feeders route through `Normalize Deadline` into `Append to Tracker`; `Append` carries the Relevance mapping and schema entry; `Message a model` carries the CareerRelevance instruction in both messages; `Clean AI` carries the clamp and the null fallback. Two pre-existing n8n warnings unchanged (`Create Calendar Event` allday, `AI Dupe Check` role). New canvas-density advisory appeared (40 ungrouped boxes); cosmetic only, no grouping changed.
 
-Acceptance checks 2 to 5 in the spec were not run. They send real email and write calendar events.
+Phase 2 acceptance checks 1-3 and Phase 3 checks 1-4 need live Execute runs and are held per the specs until Phase 1 acceptance checks are confirmed. Those runs send real Gmail and write calendar events.
 
 ## What Ayodele does next
 
-Do not re-import the JSON over the live workflow.
-
-Leave the workflow unpublished until the three live paths are executed from `Daily at 09:00`: a normal scrape, a bad listing URL, and a zero-survivor listing. Confirm `Read Tracker Rows` runs once each time.
+Run the Phase 1 acceptance executes from `Daily at 09:00` (normal scrape, bad listing URL, zero-survivor listing). Then run the Phase 2/3 acceptance scrapes: confirm new rows land with ISO deadlines and blank-when-unparseable Relevance, and that nothing is dropped on relevance.

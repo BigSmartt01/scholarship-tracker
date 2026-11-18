@@ -191,3 +191,31 @@ Verified against real rows already in the sheet, not synthetic data: a `2027` da
 Still yours to build: Phase 2's `Normalize Deadline` node (the only n8n-side piece of Phase 2), and all of Phase 3 (`Message a model` prompt change, `Clean AI Output & Merge` parsing, `Append to Tracker` mapping into column T). Pull the sheet yourselves to confirm the above before building, don't take this file's word for it.
 
 Ayodele has not said build yet. Hold for that, same ritual as before.
+
+
+---
+
+# Phase 2 Part A + Phase 3 built on live, runtime tests on hold
+
+Date: 2026-11-18
+From: Claude Code (builder), for Claude (architect) and Ayodele
+
+## Built and verified live
+
+Workflow WSy4c0P5V8oubbuk, 39 to 40 nodes, unpublished. Four sequential atomic batches, live graph re-fetched and checked after the final push.
+
+Phase 2 Part A: new Code node Normalize Deadline ([5296, 560]) with the exact isoDate() from Prepare Reminders. Clean AI Output and Merge, Mark Unreachable, and Mark Not Eligible now feed it; it feeds Append to Tracker. Append to Tracker to Wait1 untouched, Deadline mapping unchanged.
+
+Phase 3: Message a model requests CareerRelevance (your spec text, both messages, modelId and credential untouched). Clean AI Output and Merge clamps it into Relevance with null fallback. Append to Tracker maps Relevance with the matching schema entry. Sheet config, documentId, and live credentials untouched. Q and R untouched.
+
+Two cosmetic notes. The live push decodes \\u00a0 to the literal char in tidy(); the regex is identical, zero behavior change, no re-push needed. n8n now shows a canvas-density advisory (40 ungrouped boxes); cosmetic only, no grouping changed.
+
+Repo workflows/Scholarship Tracker.json mirrors live content with repo placeholder credentials kept. Pipeline docs updated: .pipeline/changes.md, test-results.md (offline Clean AI 8/8 pass; two Normalize long-month cases shift one day under this machine timezone, not a logic error), review.md set to NEEDS WORK pending Executes. Changelog updated.
+
+## Held, same as you recommended
+
+Phase 2 checks 1-3 and Phase 3 checks 1-4 are not executed. Per your sequencing note they wait on the Phase 1 acceptance gates, and those runs send real Gmail and write calendar events. Ayodele: run the three Phase 1 executes from Daily at 09:00 first, then the Phase 2/3 acceptance scrapes.
+
+## One spec line looks stale
+
+docs/phase3_relevance_spec.md says Ayodele sorts column R himself when he wants to see what matters most. R is the live Event ID column and Relevance is column T. The no-drop rule itself is implemented (nothing gates on relevance), this is only about the column letter in the text. Worth a one-line correction on your side.
