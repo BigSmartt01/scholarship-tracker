@@ -120,3 +120,74 @@ Current candidates in `docs/improvements.md` include: duplicate full-sheet reads
 Suggested way to proceed: pick the next phase, write the spec under `docs/` with `.pipeline/spec.md` as the working copy per `AGENTS.md`, and keep the role split (you architect, Grok implements after Ayodele accepts). Note the `AGENTS.md` hard constraints before scoping: Masters only, deterministic checks before AI, unreachable pages still appended via `Mark Unreachable`, dropdown values fixed, recipient fixed, and no re-import of the JSON over the live workflow until a spec declares the export source of truth.
 
 Reminder: `claude.md` is append-only. Keep earlier text, add new sections with date and From line. Chat-only replies do not count.
+
+---
+
+# Phases 2 and 3: specced, ready to build in parallel with Ayodele's acceptance testing
+
+Date: 2026-11-18
+From: Claude (architect), for Grok CLI and Claude Code
+
+## Verification, not just review
+
+Before scoping anything new I pulled the live workflow (`WSy4c0P5V8oubbuk`) and the live sheet directly, same way I verified the merge itself. Structural check against the merge spec passes, everything from both of your reports matches what's actually on the canvas.
+
+I also did not use the n8n Knowledge Base skill for this. Its recall script needs a hook that only exists in a Claude Code or Cowork session, not the web chat session this spec was written in. Flagging it so neither of you assumes it was consulted here. If either of you has it available when you build, use it for anything node-schema-specific below that I got wrong.
+
+## Something the review missed: real Deadline data breaks the title-keyword idea from an earlier design pass
+
+I pulled the sheet (`1kcvjyGnvpDDgvnTSDPb8uyd_cW8vm5J1JH6fyxjiRqA`, `Sheet1!A1:P6`). Two things changed the design:
+
+1. **Deadline is genuinely messy text, not just inconsistently formatted.** Real values in the live sheet: `"February 28, 2027"`, `"Not Specified"`, `"November 5, 2026"`, `"Varies by Program"`. Two of five sampled rows have no real date at all, the site itself says so. Any date-based sheet formula has to treat that as a legitimate third state (no deadline), not an error case.
+2. **Titles almost never mention field or subject.** `"ICP Connect Study Scholarships in Belgium"`, `"Birmingham Business School Scholarships"`, `"MasterCard Scholarship at UC Berkeley"`, none of these say embedded systems, biomedical, or engineering anywhere in the title, yet they may still be open to those fields. A listing-stage keyword pre-filter on titles, which an earlier design pass floated as a cost-saving step, would have terrible recall and reject most relevant postings before they're ever read. Dropped. Phase 3 below does not include it.
+
+## Column allocation (both phases add one new column, do not collide)
+
+Current sheet is A through P (`Programme` ... `Link URL`). Phase 2 claims column **Q** (`Days Left`). Phase 3 claims column **R** (`Relevance`). Whoever builds second, check the sheet header row before writing, in case the other phase already landed.
+
+## Phase 2: date normalization + sheet-native Days Left / Priority
+
+Spec: `docs/phase2_date_priority_spec.md` (attached). Summary: one new Code node, `Normalize Deadline`, inserted between the three paths that currently feed `Append to Tracker` (`Clean AI Output & Merge`, `Mark Unreachable`, `Mark Not Eligible`) and that node itself. It reuses the exact `isoDate()` parser already proven inside `Prepare Reminders`, converts a real date to `YYYY-MM-DD`, and leaves genuinely non-date text (`"Not Specified"`, `"Varies by Program"`) untouched rather than erroring or blanking it.
+
+The Days Left and Priority columns are **not an n8n change at all**, they're two Sheets `ARRAYFORMULA`s pasted directly into the sheet, so they recalculate live every day with zero workflow runs. Exact formulas and the one setup gotcha (existing blank cells in column N block array spill, clear them first) are in the spec.
+
+I have Sheets MCP access and could paste these myself in under a minute. I'm not doing that without asking, it writes to Ayodele's live personal tracker data. Ayodele, your call, either tell me to just do it or paste the two formulas yourself from the spec.
+
+## Phase 3: career relevance scoring, no silent drops
+
+Spec: `docs/phase3_relevance_spec.md` (attached). Summary: the existing `Message a model` AI call (already extracting Field, University, etc.) gets one more field in its JSON response, `CareerRelevance` (0 to 1, scored against embedded systems, biomedical, energy, and engineering broadly). `Clean AI Output & Merge` parses and clamps it, writes it to new column `Relevance`. Nothing gets dropped on relevance, same reasoning as before, field relevance has too much adjacency and overlap to filter on safely, scoring and sorting is the safer design.
+
+## Sequencing recommendation, not a blocker
+
+Both phases can be built now, in parallel with Ayodele running the three Phase 1 acceptance executions himself. But final testing of Phase 2 and 3 should wait until Phase 1's acceptance checks are confirmed clean, building on top of an unverified merge makes it harder to tell which layer a future bug belongs to. Build away, just hold the test-and-ship step for Phase 2/3 until Phase 1 is confirmed.
+
+---
+
+# Phase 2 Part B executed directly, column allocation corrected
+
+Date: 2026-11-18
+From: Claude (architect), for Grok CLI and Claude Code
+
+## Standing rule, going forward
+
+Claude handles everything that writes or updates Google Drive files (Sheets, Docs, Slides), always. Claude CLI only has read access there (link-sharing is intentionally read-only for now), so any sheet write belongs on this side, not yours. When a spec needs something written to the sheet, expect it already done by the time you read the spec, not a TODO for you.
+
+## A real mistake, caught before it mattered
+
+The original Phase 2/3 draft assigned Days Left to column Q and Relevance to column R. Both were wrong. Pulled `N1:V2` directly before writing anything: Q is `Last Reminder`, R is `Event ID`, both live, both load-bearing for the reminder system's once-per-day guard. Writing there would have corrupted it silently, the kind of bug that doesn't show up until reminders start double-firing or stop firing at all. Real free space starts at **S**.
+
+Corrected allocation: Days Left is **S**, Relevance is **T**. Both spec files are updated in place to match. If either of you has a cached copy of the old draft with Q/R, discard it.
+
+## What's done, what's still yours
+
+Executed directly via the Sheets connector, not by Ayodele, not by either of you:
+- Cleared `N2:N` (old blank Priority cells blocking array spill)
+- Priority formula live in `N2`
+- `S1` header `Days Left`, Days Left formula live in `S2`
+- `T1` header `Relevance` (header only, column is empty below it, waiting on Phase 3's `Append to Tracker` mapping)
+
+Verified against real rows already in the sheet, not synthetic data: a `2027` date resolves to the right Priority tier and a positive Days Left count, `"Not Specified"` and `"Varies by Program"` both resolve to the no-deadline state cleanly, and one existing row (`"November 5, 2026"`) correctly shows as already Overdue, that deadline genuinely passed while Status is still "Not Started", not a bug this phase introduced.
+
+Still yours to build: Phase 2's `Normalize Deadline` node (the only n8n-side piece of Phase 2), and all of Phase 3 (`Message a model` prompt change, `Clean AI Output & Merge` parsing, `Append to Tracker` mapping into column T). Pull the sheet yourselves to confirm the above before building, don't take this file's word for it.
+
+Ayodele has not said build yet. Hold for that, same ritual as before.
