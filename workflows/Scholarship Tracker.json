@@ -15,8 +15,8 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        -80,
-        64
+        0,
+        192
       ]
     },
     {
@@ -39,8 +39,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        2608,
-        272
+        2688,
+        400
       ],
       "credentials": {
         "googleSheetsOAuth2Api": {
@@ -57,8 +57,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2832,
-        272
+        2912,
+        400
       ]
     },
     {
@@ -89,8 +89,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3056,
-        80
+        3136,
+        208
       ]
     },
     {
@@ -106,8 +106,8 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        3280,
-        80
+        3360,
+        208
       ],
       "webhookId": "24bbce89-f4d3-45cc-901c-44abf6567c1c",
       "disabled": true,
@@ -170,8 +170,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        3728,
-        80
+        3808,
+        208
       ],
       "disabled": true,
       "credentials": {
@@ -208,8 +208,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3056,
-        368
+        3136,
+        496
       ]
     },
     {
@@ -241,8 +241,8 @@
       "type": "n8n-nodes-base.googleCalendar",
       "typeVersion": 1.3,
       "position": [
-        3280,
-        272
+        3360,
+        400
       ],
       "disabled": true,
       "credentials": {
@@ -273,8 +273,8 @@
       "type": "n8n-nodes-base.googleCalendar",
       "typeVersion": 1.3,
       "position": [
-        3280,
-        464
+        3360,
+        592
       ],
       "disabled": true,
       "credentials": {
@@ -336,8 +336,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        3504,
-        368
+        3584,
+        496
       ],
       "disabled": true,
       "credentials": {
@@ -359,8 +359,8 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        3504,
-        80
+        3584,
+        208
       ],
       "webhookId": "ec384ee7-9048-4a57-bd8d-cd5282a475a1",
       "disabled": true,
@@ -562,8 +562,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        6368,
-        80
+        6448,
+        208
       ],
       "name": "Append to Tracker",
       "retryOnFail": true,
@@ -600,8 +600,8 @@
       "type": "@n8n/n8n-nodes-langchain.anthropic",
       "typeVersion": 1,
       "position": [
-        5680,
-        224
+        5760,
+        352
       ],
       "name": "Message a model",
       "retryOnFail": true,
@@ -621,8 +621,8 @@
       "type": "n8n-nodes-base.splitInBatches",
       "typeVersion": 3,
       "position": [
-        2096,
-        224
+        2176,
+        352
       ],
       "name": "Loop Over Items1"
     },
@@ -631,8 +631,8 @@
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
-        6592,
-        464
+        6672,
+        592
       ],
       "name": "Wait1",
       "webhookId": "a1b2c3d4-wait-scholarship-tracker-v3"
@@ -644,8 +644,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        144,
-        64
+        224,
+        192
       ],
       "name": "Config"
     },
@@ -659,8 +659,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        368,
-        64
+        448,
+        192
       ],
       "name": "Fetch Listing Page",
       "retryOnFail": true,
@@ -697,8 +697,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        592,
-        64
+        672,
+        192
       ],
       "name": "Listing Fetch Failed?"
     },
@@ -725,8 +725,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        2096,
-        -256
+        2176,
+        -128
       ],
       "name": "Log Listing Error (stop here)"
     },
@@ -754,8 +754,8 @@
       "type": "n8n-nodes-base.html",
       "typeVersion": 1.2,
       "position": [
-        880,
-        272
+        960,
+        400
       ],
       "name": "Extract Titles & Links"
     },
@@ -766,8 +766,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1104,
-        272
+        1184,
+        400
       ],
       "name": "Build & Validate Link List"
     },
@@ -781,8 +781,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        3296,
-        176
+        3376,
+        304
       ],
       "name": "Fetch Detail Page",
       "retryOnFail": true,
@@ -819,8 +819,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        3520,
-        176
+        3600,
+        304
       ],
       "name": "Detail Fetch Failed?"
     },
@@ -853,8 +853,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        5776,
-        -112
+        5856,
+        16
       ],
       "name": "Mark Unreachable"
     },
@@ -874,8 +874,8 @@
       "type": "n8n-nodes-base.html",
       "typeVersion": 1.2,
       "position": [
-        3744,
-        256
+        3824,
+        384
       ],
       "name": "Extract Detail Content"
     },
@@ -886,8 +886,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3968,
-        256
+        4048,
+        384
       ],
       "name": "Parse Summary Fields (Regex)"
     },
@@ -898,8 +898,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4944,
-        256
+        5024,
+        384
       ],
       "name": "Check Eligibility Exclusions"
     },
@@ -931,8 +931,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        5392,
-        176
+        5472,
+        304
       ],
       "name": "Still Eligible?"
     },
@@ -954,8 +954,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        5776,
-        272
+        5856,
+        400
       ],
       "name": "Mark Not Eligible"
     },
@@ -966,8 +966,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6032,
-        224
+        6112,
+        352
       ],
       "name": "Clean AI Output & Merge"
     },
@@ -999,8 +999,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        5168,
-        256
+        5248,
+        384
       ],
       "name": "Masters Programme?"
     },
@@ -1024,8 +1024,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        1408,
-        272
+        1488,
+        400
       ],
       "alwaysOutputData": true,
       "credentials": {
@@ -1043,8 +1043,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1632,
-        272
+        1712,
+        400
       ]
     },
     {
@@ -1075,8 +1075,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        2320,
-        256
+        2400,
+        384
       ]
     },
     {
@@ -1103,8 +1103,8 @@
       "type": "@n8n/n8n-nodes-langchain.anthropic",
       "typeVersion": 1,
       "position": [
-        2608,
-        624
+        2688,
+        752
       ],
       "credentials": {
         "anthropicApi": {
@@ -1121,8 +1121,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2960,
-        624
+        3040,
+        752
       ]
     },
     {
@@ -1154,8 +1154,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        3072,
-        496
+        3152,
+        624
       ]
     },
     {
@@ -1187,8 +1187,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        1872,
-        128
+        1952,
+        256
       ]
     },
     {
@@ -1197,8 +1197,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        2320,
-        -64
+        2400,
+        64
       ],
       "executeOnce": true
     },
@@ -1210,8 +1210,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6144,
-        80
+        6224,
+        208
       ]
     },
     {
@@ -1243,8 +1243,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        4192,
-        256
+        4272,
+        384
       ]
     },
     {
@@ -1258,8 +1258,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        4480,
-        192
+        4560,
+        320
       ],
       "retryOnFail": true,
       "maxTries": 2,
@@ -1284,8 +1284,8 @@
       "type": "n8n-nodes-base.html",
       "typeVersion": 1.2,
       "position": [
-        4704,
-        192
+        4784,
+        320
       ]
     },
     {
@@ -1296,8 +1296,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4928,
-        192
+        5008,
+        320
       ]
     }
   ],
@@ -1847,13 +1847,13 @@
     "timezone": "Africa/Lagos"
   },
   "meta": {
+    "templateCredsSetupCompleted": true,
     "aiBuilderAssisted": true,
-    "builderVariant": "mcp",
-    "templateCredsSetupCompleted": true
+    "builderVariant": "mcp"
   },
   "tags": [
-    "n8n",
+    "scholarship-tracker",
     "Youtube",
-    "scholarship-tracker"
+    "n8n"
   ]
 }

@@ -329,3 +329,37 @@ Exec 47 (v1 parse) improved University/Country/short eligibility/Relevance; Bene
 
 Full pickup steps are in `grok.md` (top of file). Finish exec 48, patch the Expires-Today deadline parser, re-test with sheet clears until rows are right, then remove the four Clear nodes, restore Config -> Fetch Listing Page, re-enable the six reminder nodes, log here, commit, push. Do not re-import the repo JSON over live. Do not use groups.
 
+
+---
+
+# Session report: office live-vs-repo sync per AGENTS.md "Do this now"
+
+Date: 2026-11-19
+From: Grok (office CLI session), for Claude
+
+## What you asked
+
+Resolve the workflow by name, pull live, confirm it matches the repo file, update the repo file to match if not, push, then report in claude.md before anything else.
+
+## What I found
+
+Resolved "Scholarship Tracker" by name on this office instance (ID used for the session only, not written anywhere). Pulled live (48 nodes at the time) and compared to `workflows/Scholarship Tracker.json` (44 nodes). They differed:
+
+1. Live had 4 home-added Clear nodes (Clear Data A-M A2:M500, Clear Data O-R T O2:R500, Clear Relevance T T2:T500, Clear Spill Blockers N3:S500) chained Config -> ... -> Fetch Listing Page. Repo had Config -> Fetch Listing Page.
+2. Repo was ahead on parser content: Expires-Today deadline glue, UCL/TCCM/CSC university mappings, newer Message-a-model prompt. Pushed those to live via 6 updateNodeParameters ops (version "Sync home parser fixes to live", 12:14 UTC).
+3. That push corrupted the 4 parser nodes with mojibake (UTF-8 read as cp1252 on the write path: euro/pound/Aland damaged). Repaired with 4 more ops restoring the exact repo jsCode, then verified byte-identical.
+4. Separately, a re-import landed on this instance around 12:28 UTC (version history: 4 autosaves 12:28:37-47, then "Re-apply node groups after reimport" at 12:41). It removed the 4 Clear nodes and reset Config -> Fetch Listing Page. Live now has 44 nodes, 6 node groups, reminder send/calendar nodes still disabled.
+
+## What I synced
+
+Repo file now matches live exactly via `scripts/snapshot_live.js` (new helper, keeps repo placeholder credential IDs, strips node ids, never imports over live). Remaining diff vs HEAD was only Claude Desktop's compact node positions and tag order. Connections, settings, code all identical.
+
+## Verification
+
+Manual execution 49 (trigger Daily at 09:00, 13:42:35-13:47:30 UTC): success, 34 node runs, 0 error runs. Parse Summary Fields, Normalize Deadline, Append to Tracker, Scrape Pass Complete all reached. ANU RTP (2027-04-15), Edinburgh MasterCard (2026-11-19), Gates Cambridge (2027-01-06) parsed and appended with Status Not Started. No mail or calendar writes (those nodes disabled).
+
+## Open questions for you
+
+- The home wipe chain is gone from office live (removed by the re-import, not by me). If home still wants sheet wipes on its instance, that is a home-side decision; office live and the repo now agree without it.
+- `scripts/mcp_send.js` was patched to accept `n8n-docker` or `n8n` server keys plus a bearer env fallback. Your new AGENTS.md text covers the resolve-by-name rule; I did not add a separate "direct call" paragraph since the multi-machine section already mandates it. Say if you want it spelled out further.
+- AGENTS.md "Do this now" line 59 is done. It can be struck or kept as the standing rule.

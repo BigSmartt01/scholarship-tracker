@@ -2,6 +2,9 @@
 // Reads the bearer token from the global Claude config, POSTs JSON-RPC to the
 // n8n MCP endpoint, unwraps the SSE data line, prints a short summary and
 // optionally saves the full result text to outPath.
+// Server key: prefers 'n8n-docker' when present (home machine), else 'n8n'
+// (office machine). N8N_MCP_BEARER env var is a third fallback. The endpoint
+// URL comes from the same server entry, falling back to MCP_URL below.
 const fs = require('fs');
 const path = require('path');
 
@@ -16,11 +19,15 @@ async function main() {
   const globalConfig = JSON.parse(
     fs.readFileSync(path.join(process.env.USERPROFILE, '.claude.json'), 'utf8')
   );
-  const token = globalConfig?.mcpServers?.['n8n-docker']?.headers?.Authorization;
-  if (!token) throw new Error('n8n-docker bearer token not found in global config');
+  const servers = globalConfig?.mcpServers || {};
+  const serverName = servers['n8n-docker'] ? 'n8n-docker' : 'n8n';
+  const server = servers[serverName] || {};
+  const endpoint = server.url || MCP_URL;
+  const token = server.headers?.Authorization || process.env.N8N_MCP_BEARER;
+  if (!token) throw new Error('n8n bearer token not found in global config (looked for n8n-docker, n8n) or N8N_MCP_BEARER');
   const params = JSON.parse(fs.readFileSync(paramsPath, 'utf8'));
 
-  const res = await fetch(MCP_URL, {
+  const res = await fetch(endpoint, {
     method: 'POST',
     headers: {
       Authorization: token,

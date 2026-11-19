@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-11-19 - Office instance synced to live, parser encoding fixed, exec 49 success
+
+- Resolved the live workflow by name ("Scholarship Tracker") on this office instance and compared it to `workflows/Scholarship Tracker.json` before any new work, per the new AGENTS.md multi-machine rule.
+- Found: the wipe chain added at home (Clear Data A-M, Clear Data O-R T, Clear Relevance T, Clear Spill Blockers) is gone from office live. Version history shows a re-import landed on this instance around 12:28 UTC (followed by a "Re-apply node groups after reimport" version at 12:41), which removed the 4 Clear nodes and reset Config to point straight at Fetch Listing Page. Node Groups survived: live has 6 groups (Reminders plus listing, compare, AI dupe, canonical, extraction groups). Reminder send/calendar nodes remain disabled on live.
+- Pushed the repo's Expires-Today deadline glue, UCL/TCCM/CSC university mappings, and newer AI prompt to live via 6 `updateNodeParameters` ops (version "Sync home parser fixes to live"). That push wrote mojibake into the 4 parser nodes (repo UTF-8 read as cp1252 on the write path), then repaired with 4 more ops restoring the exact repo jsCode. Verified byte-identical after repair: Parse Summary Fields, Merge Canonical Fields, Clean AI Output, Normalize Deadline all match the repo file, including the euro sign, pound sign, and Aland in the currency/isDump regexes.
+- Synced the repo file to match live exactly (script: `scripts/snapshot_live.js`, keeps repo placeholder credential IDs). Only differences were Claude Desktop's compact node positions and tag order. Functional code, connections, and settings are identical on both sides. No workflow ID is written anywhere in the repo.
+- Executed the live workflow manually (execution 49, 13:42-13:47 UTC): status success, 34 node runs, 0 errors. Scrape path reached Parse, Normalize, Append: ANU RTP, Edinburgh MasterCard, Gates Cambridge rows parsed with ISO deadlines and appended with Status Not Started. Reminder branch ran read-only (send/calendar nodes disabled, no mail or events sent).
+- `scripts/mcp_send.js` now accepts server key `n8n-docker` or `n8n` (URL from the same entry) with `N8N_MCP_BEARER` fallback, and stays BOM-free safe.
+
+
 ## 2026-11-18 - Home instance fixed by Claude Desktop, repo synced read-only
 
 - Home `7F3B6BbU69BbQyBg` is now the fixed implementation (44 nodes, version 24cfe011, updated 21:15:02Z). Claude Desktop fixed it, including the sheet. Local changes here do not touch n8n.

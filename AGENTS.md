@@ -16,6 +16,17 @@ An n8n automation that collects Masters-level scholarship opportunities from Sch
 - Gmail and Google Calendar for deadline reminders
 - Anthropic for the bounded AI steps already in the scraper (field fill and uncertain duplicate checks)
 
+## Multi-machine setup
+
+This repo runs on two independent self-hosted n8n instances: homePC and workPC, each via Docker + ngrok, synced through this git repo. Each instance assigns its own workflow ID, the same workflow can have a different ID on each machine. Never hardcode a workflow ID anywhere in this repo (docs, specs, claude.md, or AGENTS.md itself). Refer to the workflow by name only: "Scholarship Tracker".
+
+At the start of any session, resolve the current ID with one lookup before doing anything else:
+- Try the tool named n8n. If it is not found, try n8n-docker. One or the other is present depending on the machine.
+- List or search workflows by the name "Scholarship Tracker".
+- Use whatever ID comes back for the rest of that session only. Do not write that ID into any file.
+
+Before making any change, also pull the live workflow and compare it against workflows/Scholarship Tracker.json in the repo. If they differ, the live workflow is the source of truth for whichever machine you are on right now (it was just hand-verified there), so update the repo file to match it exactly, commit, and push, before starting any new work. Report what differed.
+
 ## Data store
 
 Google Sheet: Ayodele Scholarship Tracker
@@ -43,7 +54,10 @@ Priority dropdown: `High`, `Medium`, `Low`.
 - Status and Priority values must stay inside the sheet dropdowns.
 - Reminder email recipient stays `bigsmartt@protonmail.com` unless a spec changes it. Thresholds in the current code are 30, 14, 7, 3, and 1 days. Day math uses `Africa/Lagos`.
 - Build only what the current phase spec says. Do not implement ahead.
-- Do not re-import `workflows/Scholarship Tracker.json` over the live workflow `7F3B6BbU69BbQyBg` until a spec says the export is the source of truth. A re-import can drop credentials and any canvas edit that is not in the file.
+- Do not re-import `workflows/Scholarship Tracker.json` over the live workflow (resolve it by name, never by a hardcoded ID) until a spec says the export is the source of truth. A re-import can drop credentials and does not preserve node groups, re-apply those after any re-import.
+
+Do this now: resolve the current workflow by name, pull it, confirm it matches the repo file (it should, since Claude Desktop just fixed and verified it directly on this instance), and if it doesn't match exactly, update the repo file to match and push. Then report back in claude.md what you found before starting anything else.
+
 - Every agent that changes a workflow, script, or prompt must execute it and wait until that run finishes. A graph-only or JSON-only check is not verification. Use `execute_workflow` in `manual` mode, then `get_workflow_execution` until the status is success or error. Inspect the nodes the change was supposed to reach.
 - If a check needs Gmail, Calendar, Sheets, or another app the agent can reach through MCP, the agent checks it. If the agent cannot reach that app, ask Ayodele to confirm receipt, and wait for that answer before calling the work confirmed.
 - When a run is confirmed, append the result to `claude.md` so Claude can decide what is next, then commit every change and push `main`. Do not leave a confirmed run uncommitted.
