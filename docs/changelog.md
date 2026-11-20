@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-20 - Home live aligned to repo layout, no logic change
+
+- Resolved "Scholarship Tracker" by name on this home instance and compared live against `workflows/Scholarship Tracker.json` per the AGENTS.md "Do this now" rule. Functionally identical: same 44 nodes, code, connections, settings, credentials, disabled states, all six node groups matching `docs/node_groups.md`.
+- Only drift was cosmetic (constant canvas position offset on all 44 nodes, tag order, group serialization spot). Applied 46 ops in one atomic update (44 setNodePosition plus tag reorder) to align live to the repo. Re-pulled and verified zero diffs. No logic, connection, credential, or group changes. No execution run (layout only). Session report appended to `claude.md`.
+
 ## 2026-11-19 - Office instance synced to live, parser encoding fixed, exec 49 success
 
 - Resolved the live workflow by name ("Scholarship Tracker") on this office instance and compared it to `workflows/Scholarship Tracker.json` before any new work, per the new AGENTS.md multi-machine rule.

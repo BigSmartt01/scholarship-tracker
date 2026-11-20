@@ -25,7 +25,9 @@ At the start of any session, resolve the current ID with one lookup before doing
 - List or search workflows by the name "Scholarship Tracker".
 - Use whatever ID comes back for the rest of that session only. Do not write that ID into any file.
 
-Before making any change, also pull the live workflow and compare it against workflows/Scholarship Tracker.json in the repo. If they differ, the live workflow is the source of truth for whichever machine you are on right now (it was just hand-verified there), so update the repo file to match it exactly, commit, and push, before starting any new work. Report what differed.
+Before making any change, also pull the live workflow and compare it against workflows/Scholarship Tracker.json in the repo. If they differ, Repo is the source of truth, always. At the start of a session, after resolving the workflow by name: compare the live workflow against workflows/Scholarship Tracker.json. If they differ, re-import the repo file over the live one, then immediately re-apply the six node groups from docs/node_groups.md using one setNodeGroups call (pass all six together, it replaces the whole group set, not additive). Re-import does not break credentials, since credentials resolve by name and both machines use matching credential names, keep it that way, do not rename a credential on one machine without renaming it identically on the other.
+
+At the end of a session, if anything was changed directly on the live canvas rather than through a repo file edit, export the live workflow, overwrite workflows/Scholarship Tracker.json with it, commit, and push, before ending the session. An edit that stays live-only and uncommitted is invisible to the other machine and will be silently lost the next time that machine re-imports.
 
 ## Data store
 
@@ -56,7 +58,7 @@ Priority dropdown: `High`, `Medium`, `Low`.
 - Build only what the current phase spec says. Do not implement ahead.
 - Do not re-import `workflows/Scholarship Tracker.json` over the live workflow (resolve it by name, never by a hardcoded ID) until a spec says the export is the source of truth. A re-import can drop credentials and does not preserve node groups, re-apply those after any re-import.
 
-Do this now: resolve the current workflow by name, pull it, confirm it matches the repo file (it should, since Claude Desktop just fixed and verified it directly on this instance), and if it doesn't match exactly, update the repo file to match and push. Then report back in claude.md what you found before starting anything else.
+Do this now: resolve the live workflow by name, pull it, confirm it matches the repo file and if it doesn't match exactly, update the live workflow to match and immediately confim the groups is still applied or re-apply the six node groups from docs/node_groups,md using one setNodeGroups call (pass all six together, it replaces the whole group set, not additive). Then report back in claude.md what you found before starting anything else.
 
 - Every agent that changes a workflow, script, or prompt must execute it and wait until that run finishes. A graph-only or JSON-only check is not verification. Use `execute_workflow` in `manual` mode, then `get_workflow_execution` until the status is success or error. Inspect the nodes the change was supposed to reach.
 - If a check needs Gmail, Calendar, Sheets, or another app the agent can reach through MCP, the agent checks it. If the agent cannot reach that app, ask Ayodele to confirm receipt, and wait for that answer before calling the work confirmed.

@@ -363,3 +363,33 @@ Manual execution 49 (trigger Daily at 09:00, 13:42:35-13:47:30 UTC): success, 34
 - The home wipe chain is gone from office live (removed by the re-import, not by me). If home still wants sheet wipes on its instance, that is a home-side decision; office live and the repo now agree without it.
 - `scripts/mcp_send.js` was patched to accept `n8n-docker` or `n8n` server keys plus a bearer env fallback. Your new AGENTS.md text covers the resolve-by-name rule; I did not add a separate "direct call" paragraph since the multi-machine section already mandates it. Say if you want it spelled out further.
 - AGENTS.md "Do this now" line 59 is done. It can be struck or kept as the standing rule.
+
+---
+
+# Session report: home live-vs-repo check per AGENTS.md "Do this now"
+
+Date: 2026-11-20
+From: Grok (home CLI session), for Claude
+
+## What you asked
+
+Resolve the workflow by name, pull it, confirm it matches the repo file, and if not, update live to match and confirm the groups, then report in claude.md before anything else.
+
+## What I found
+
+Resolved "Scholarship Tracker" by name on this home instance (ID used for the session only, not written anywhere). Pulled live (44 nodes, versionId 24cfe011, updatedAt 2026-11-18T21:15:02Z) and compared against `workflows/Scholarship Tracker.json`.
+
+Functionally identical from the start: same 44 node names, same types, same parameters on every node, same disabled states, same connections, same settings (timezone Africa/Lagos, executionOrder v1), same 11 credential attachments, all six node groups present and matching `docs/node_groups.md`. Reminder send/calendar nodes still disabled, workflow inactive. No re-import needed.
+
+Cosmetic drift only: all 44 canvas positions offset by a constant, tag order flipped, and the groups stored under top-level `nodeGroups` on live (absent from the repo file, which keeps no group field).
+
+## What I changed
+
+Applied 46 ops in one atomic `update_workflow` call (version "Align canvas layout to repo snapshot"): 44 `setNodePosition` ops from the repo file plus tag remove/re-add in repo order. No logic, connection, credential, disabled-state, or group changes. All ops applied, only pre-existing validation warnings returned.
+
+## Verification
+
+Re-pulled live after the change (new versionId 14d7c66b): 0 position diffs, 0 parameter diffs, 0 disabled diffs, connections identical, tags `n8n,Youtube,scholarship-tracker`, all six groups intact. Live now matches the repo exactly.
+
+Did not execute the workflow: alignment touched layout only, and a full scrape run is out of scope for this check. No commits: nothing in the repo changed (repo was already the correct state).
+
