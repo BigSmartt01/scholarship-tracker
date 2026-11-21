@@ -73,6 +73,46 @@ function extractDeadline(value) {
   return tidy(s) && tidy(s).length < 40 ? tidy(s) : null;
 }
 
+function awardAmountBenefits(value) {
+ const s = tidy(value);
+ if (!s) return null;
+ if (/not specified|varies|^n\/a$|none/i.test(s)) return null;
+ if (s.length > 140) return null;
+ return s;
+}
+
+function eligibleCoursesField(raw) {
+ const courses = section(raw, /ELIGIBLE COURSES/i, [/HOW TO APPLY/i, /QUESTIONS PEOPLE/i, /EXPLORE MORE/i]);
+ if (!courses) return null;
+ if (/accountancy|adult and non formal/i.test(courses)) return null;
+ const text = courses.replace(/ELIGIBLE COURSES/i, '').replace(/\+\s*\d+.*$/i, '').replace(/View All.*$/i, '').replace(/\s+/g, ' ').trim();
+ if (!text) return null;
+ const DISCIPLINE = /\b(?:Engineering|Law|Literature|Design|Mathematics|Linguistics|Counselling|Counseling|Technology|Science|Sharia|Physics|Chemistry|Biology|Medicine|Nursing|Economics|Finance|Business|Management|Architecture)\b/i;
+ const words = text.split(' ');
+ const names = [];
+ let buf = [];
+ const flush = () => { if (buf.length) names.push(buf.join(' ')); buf = []; };
+ for (const w of words) {
+   const startsNew = /^[A-Z]/.test(w) && !/^(?:and|of|&|\/)$/i.test(w);
+   const bufText = buf.join(' ');
+   if (buf.length && startsNew && DISCIPLINE.test(bufText) && bufText.split(' ').length >= 2) flush();
+   buf.push(w);
+   if (buf.length >= 6) flush();
+ }
+ flush();
+ const clean = [...new Set(names.map((n) => n.trim()))].filter((n) => n.length >= 4 && n.length < 42 && !/View All|Eligible|How To|Accountancy|Adult And/i.test(n));
+ if (!clean.length || clean.length > 12) return null;
+ return clean.slice(0, 3).join('; ').slice(0, 80) || null;
+}
+
+function essayClause(value) {
+ const s = tidy(value);
+ if (!s) return null;
+ if (/^yes\b/i.test(s)) return 'Essay required: Yes.';
+ if (/^no\b/i.test(s)) return 'No essay required.';
+ return null;
+}
+
 function clipArticle(fullRaw) {
   let raw = String(fullRaw || '').replace(/\s+/g, ' ').trim();
   const detailsStart = raw.search(/\bSCHOLARSHIP DETAILS\b/i);
@@ -374,7 +414,7 @@ function parseArticle(fullRaw, listing) {
   const how = section(raw, /HOW TO APPLY|REQUIRED DOCUMENTS/i, [/QUESTIONS PEOPLE/i, /EXPLORE MORE/i, /ELIGIBLE COURSES/i]);
   const courses = section(raw, /ELIGIBLE COURSES/i, [/HOW TO APPLY/i, /QUESTIONS PEOPLE/i]).slice(0, 280);
 
-  const labels = ['Host Country', 'Host', 'Study Abroad', 'Category', 'Eligible Countries', 'Reward', 'Deadline', 'Scholarship Alerts'];
+  const labels = ['Host Country', 'Host', 'Study Abroad', 'Category', 'Eligible Countries', 'Eligible Courses', 'Award Type', 'Award Amount', 'Deadline', 'Essay Required', 'Language Proficiency', 'Scholarship Alerts'];
   function grab(label) {
     const stop = labels.filter((item) => item !== label).map((item) => item.replace(/ /g, '\\s+')).join('|');
     const re = new RegExp(label.replace(/ /g, '\\s+') + '\\s*:?\\s*(.*?)(?=\\s(?:' + stop + '|SCHOLARSHIP DETAILS|SCHOLARSHIP REQUIREMENTS|GET SCHOLARSHIP|Essay Required)\\s*:?|$)', 'i');
@@ -386,7 +426,11 @@ function parseArticle(fullRaw, listing) {
   const Host = grab('Host');
   const Category = grab('Category') || listing.Category || null;
   const EligibleCountries = grab('Eligible Countries');
-  const Reward = grab('Reward') || listing['Funding Type'] || null;
+  const AwardType = grab('Award Type');
+  const AwardAmount = grab('Award Amount');
+  const essayRaw = tidy(grab('Essay Required'));
+  const EssayRequired = essayRaw && /^(yes|no)\b/i.test(essayRaw) ? essayRaw : null;
+  const Reward = AwardType || listing['Funding Type'] || null;
   const Deadline = extractDeadline(grab('Deadline') || listing.Deadline || raw);
 
   const universityGuess = usableUniversity(universityFromTitle(programme))
@@ -413,7 +457,10 @@ function parseArticle(fullRaw, listing) {
     DegreeLevelGuess: extractDegreeLevel(listing.DegreeLevelGuess, Category, programme),
     DocumentsSnippet: documentsFrom(raw) || listing.DocumentsSnippet || null,
     FieldGuess: fieldGuess(raw, programme),
-    BenefitsGuess: benefitsFromSection(raw),
+ Field: eligibleCoursesField(raw),
+    BenefitsGuess: [awardAmountBenefits(AwardAmount), benefitsFromSection(raw)].filter(Boolean).join('; ') || null,
+    EligibleCourses: eligibleCoursesField(raw),
+    EssayRequired: EssayRequired,
     canonicalDetailUrl,
     pageExcerpt: pageExcerpt || raw.slice(0, 1800)
   };
@@ -424,6 +471,8 @@ function sanitizeRow(item) {
   const funding = shortFundingType(item['Funding Type'] || item.Reward);
   const benefits = benefitsWithoutFundingType(item.Benefits || item.BenefitsGuess || item['Funding Type'], funding) || item.BenefitsGuess;
   let eligibility = tidy(item['Eligibility Notes']) || tidy(item['Eligibility Notes Raw']);
+  const essay = essayClause(item.EssayRequired);
+  if (essay && !/essay/i.test(eligibility || '')) eligibility = [eligibility, essay].filter(Boolean).join(' ');
   if (isDump(eligibility)) eligibility = tidy(item['Eligibility Notes Raw']);
   if (isDump(eligibility)) eligibility = shortEligible(item.pageExcerpt || '', null);
   if (eligibility && eligibility.length > 240) eligibility = eligibility.slice(0, 237) + '...';
