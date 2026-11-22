@@ -1,9 +1,14 @@
-# Pipeline test results
+# Pipeline test results: Phase 4 build verification (2026-11-22)
 
-Local / live structure: PASS for Phase 2 + Phase 3 wiring and content. 40 nodes, one trigger `Daily at 09:00`, timezone Africa/Lagos. `Clean AI Output & Merge` -> `Mark Unreachable` -> `Mark Not Eligible` all route through `Normalize Deadline` into `Append to Tracker`; `Append` maps `Relevance`; `Message a model` requests `CareerRelevance`; `Clean AI` clamps it and falls back to null. Evidence in `.pipeline/changes.md`.
+Local-harness results only; live execution pending tunnel recovery.
 
-Offline code tests: PASS. `scripts/test_clean_ai.js` 8/8 (0.87 score, clamp 1.5 to 1, clamp -0.2 to 0, round 0.876 to 0.88, garbage to null, missing to null, invalid JSON fallback to null with row preserved, Programme preserved). `scripts/test_normalize_deadline.js`: ISO, DD/MM/YYYY, passthrough, undefined, and empty all PASS; two long-month-name cases (`March 1, 2027`, `February 28, 2027`) shifted back one day under the local machine timezone (UTC+1 vs Africa/Lagos midnight boundary), not a logic error. Live runs Africa/Lagos.
+- Read Total Pages simulation: 15 items emitted for "of 15" fixture, `{page: 1..15}` — PASS (fan-out correct, no embedded-array trap).
+- Extract Titles & Links simulation: 2/2 cards parsed, fields bound (title, country, category, deadline, badge, page), badge-less card handled — PASS.
+- Build & Validate simulation: Masters row accepted with absolute URL + listing fields; PhD-only row dropped — PASS.
+- Detect Duplicates simulation: identical deadline -> `__noCandidates` sentinel; changed deadline -> `__deadlineUpdate` + `__storedDeadline` — PASS.
+- Parse node vs staged: staged `article_parse.js` body is exact substring of node code + driver tail present — PASS.
+- Live listing check (fetch 2026-11-22): `of 24` marker found, 12/12 cards match selector, `?page=2` distinct (1 pinned overlap) — PASS.
+- `test_article_parse.js`: ALL PASS. `test_normalize_deadline.js`: ALL PASS (incl. "Dec 15th, 2026" ordinal).
+- `test_clean_ai.js`: FAILS on missing `scripts/new_clean_ai.js` (pre-existing breakage, unrelated to Phase 4, not touched).
 
-Live Execute runs from the specs (Phase 2 checks 1-3, Phase 3 checks 1-4, and the Phase 1 acceptance gates they are held on): NOT executed. They send real Gmail and write calendar events.
-
-TESTS FAIL until Ayodele records those Execute runs.
+Convergence audit: Update Tracker Deadline -> Scrape Pass Complete edge added (all-updates terminal state converges); Deadline Changed? false -> Any Survivors?; Detect -> Deadline Changed?; all 50 nodes connected, only Daily at 09:00 + Config unreached (expected triggers).

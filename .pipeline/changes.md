@@ -1,44 +1,25 @@
-# Pipeline changes: Phase 2 Normalize Deadline + Phase 3 Relevance
+# Pipeline changes: Phase 4 build (2026-11-22, rebuilt after network cut)
 
-## Post-build fixes (found in Step 1 testing, execution 38)
+Prior session's working tree was lost (repo was clean at HEAD `6b87444`, 44 nodes; the n8n tunnel was also down, so the previous push state is unverified). Rebuilt all 8 spec items from scratch on this session's baseline.
 
-Ayodele reported empty University/Country/Field/Benefits/Documents columns, mixed Deadline formats, blank Relevance, and `| Fully Funded` in Programme. Execution forensics (29 AI runs, 29 appends):
+## What changed in `workflows/Scholarship Tracker.json` (44 -> 50 nodes)
 
-1. Empty columns were the AI returning nulls for thin listing input, not a pipeline regression. The old filled columns came from the earlier batch of listings.
-2. Deadlines were NOT a Normalize bug: Normalize emitted ISO for 21 of 29, 7 empty, 1 passthrough (`Varies by Institution`). No action taken; mixed formats in the sheet predate or bypass verification still open.
-3. Blank Relevance was real and mine. `Message a model` sent the system prompt with `role: "assistant"` (the pre-existing n8n warning). The model half-followed instructions: 28 of 29 answers returned no CareerRelevance, thin fields. Fixed: first message role is now `system` (same pattern as the Clean Energy workflow). The one compliant run (run13) returned `CareerRelevance: 0.5` plus Country and University, proving the role was the blocker. `AI Dupe Check` keeps its pre-existing role warning, separate node, untouched.
-4. `| Fully Funded` / `(Fully Funded)` suffixes come from the AI echoing listing titles verbatim; old `tidy()` never stripped them. Fixed: `Clean AI Output & Merge` now strips a trailing `| Fully Funded`, `| Full Scholarship`, `(Fully Funded)`, or `(Full Scholarship)` from Programme. Offline tests still 8/8.
+1. Config: `listingUrl` -> `listingBaseUrl` = `https://scholarsregion.com/masters-scholarships`.
+2. Pagination loop: `Fetch Listing Page` renamed to `Fetch Listing Page 1` (URL now `{{ $json.listingBaseUrl }}`); new `Read Total Pages` (emits ONE ITEM PER PAGE `{page, totalPages, listingBaseUrl}`, fixing the single-item-with-embedded-array fan-out trap), `Loop Over Listing Pages` (splitInBatches batch 1, done->Extract / loop->Fetch N), `Fetch Listing Page N` (`?page={{ $json.page }}`, same retry policy as Fetch 1), `Wait Between Pages` (2s). `Listing Fetch Failed?` false-branch now goes to Read Total Pages.
+3. `Extract Titles & Links` rewritten as Code node: reads page HTML via `$('Fetch Listing Page 1').first()` + `$('Fetch Listing Page N').all()`, parses `<a class="contents" href="/scholarship/...">` cards into `{title, link, country, category, deadlineText, badge, page}`.
+4. `Build & Validate Link List` rewritten: scholarsregion.com host check, `/scholarship/<slug>-<6char>` path validation, all title gates kept, plus Masters pre-gate on listing Category CSV (drop PhD/Undergrad tokens without Masters token).
+5. Update-on-change: `Detect Duplicates` layer-1 compares new Deadline vs stored Deadline, emits `{__deadlineUpdate: true}` on difference. New `Deadline Changed?` IF routes true -> new Sheets `Update Tracker Deadline` (update op, match Link URL, write Deadline only) -> `Scrape Pass Complete`; false -> `Any Survivors?`.
+6. `Parse Summary Fields (Regex)` body replaced with `scripts/article_parse.js` content, n8n driver tail kept. `Message a model` prompt gains EligibleCourses ground-truth weighting line + `EligibleCourses: $json.EligibleCourses` input.
+7. `docs/node_groups.md` totals updated (50 nodes, 35 boxes); groups unchanged.
 
-## Empty-sheet stall fix (found during Step 1 testing)
+## Verification (local harness, n8n tunnel was down)
 
-Ayodele cleared the sheet for a fresh start. The execute then stopped successfully at `Read Existing Rows` with no output: a Sheets read with zero rows emits zero items, so `Detect Duplicates` (downstream Code node) never ran and the scrape chain ended silently. Fix: `alwaysOutputData: true` on `Read Existing Rows`, so it emits one empty item and `Detect Duplicates` compares candidates against zero existing rows (all survive as new). Applied live and mirrored to the repo file. After this, delete any leftover `[empty]` row if one appears in the sheet.
+- Node simulation in Node vm: Read Total Pages emits 15 items for "of 15" fixture; Extract parses 2 cards incl. badge-less; Build keeps Masters / drops PhD-only with absolute URL; Detect same-deadline -> `__noCandidates` sentinel, changed-deadline -> `__deadlineUpdate` item.
+- Live listing fetched 2026-11-22: `of 24` marker, 12/12 cards match selector, `?page=2` returns 12 cards with 1 overlap (pinned item, handled by Build dedupe).
+- Invariants: 6 reminder nodes disabled, workflow not active, no `listingUrl`/old-domain refs, `executeOnce` on Scrape Pass Complete, Detect sentinel + Any Survivors? wiring intact.
+- Unit tests: `test_article_parse.js` ALL PASS, `test_normalize_deadline.js` ALL PASS (incl. ordinal). `test_clean_ai.js` fails on missing `scripts/new_clean_ai.js` — pre-existing, out of scope.
+- Diff hygiene: real content change is ~61 unique lines; remainder is connection-key reorder from JSON reserialization, no semantic effect.
 
-## What changed (live workflow `WSy4c0P5V8oubbuk`, 39 -> 40 nodes)
+## Not yet done (needs live tunnel)
 
-Phase 2 Part A, per `docs/phase2_date_priority_spec.md`:
-1. New Code node `Normalize Deadline` (n8n-nodes-base.code v2, [5296, 560]) with the exact `isoDate()` parser from `Prepare Reminders`.
-2. Removed edges `Clean AI Output & Merge` -> `Append to Tracker`, `Mark Unreachable` -> `Append to Tracker`, `Mark Not Eligible` -> `Append to Tracker`.
-3. Added edges from those three feeders into `Normalize Deadline`, plus `Normalize Deadline` -> `Append to Tracker`. `Append to Tracker` -> `Wait1` untouched. `Append to Tracker` Deadline mapping unchanged (`={{ $json.Deadline }}`).
-
-Phase 3, per `docs/phase3_relevance_spec.md`:
-4. `Message a model`: system prompt gains the CareerRelevance instruction (spec text, appended after the JSON-only sentence). User message field list gains `CareerRelevance`. modelId `claude-haiku-4.5` and live Anthropic credential untouched.
-5. `Clean AI Output & Merge`: `fallback()` gains `Relevance: null,`; after the Priority clamp gains the two-line `relevanceNum`/`parsed.Relevance` clamp (spec text). One cosmetic note: the live push decodes ` ` to the literal char in `tidy()`; the regex is identical, zero behavior change.
-6. `Append to Tracker`: column value and schema gain `Relevance` (`={{ $json.Relevance }}`, string, not a match column). Sheet config (documentId, gid=0, options) and live Sheets credential untouched. Columns Q (`Last Reminder`) and R (`Event ID`) untouched.
-
-Masters gate, duplicate thresholds, Link / Link URL, Status values, recipient, reminder days untouched. Pushed as four sequential atomic batches (wiring, Clean AI code, prompt, Append mapping); each intermediate state was a functional graph.
-
-## Where it lives
-
-- Live: `WSy4c0P5V8oubbuk`, unpublished, 40 nodes, timezone `Africa/Lagos`.
-- Repo: `workflows/Scholarship Tracker.json` (40 nodes) mirrors live content; repo placeholder credentials kept (`ayosmart Sheet`, `BrewKeg - Claude`). Do not re-import the JSON over the live workflow.
-- Specs: `docs/phase2_date_priority_spec.md`, `docs/phase3_relevance_spec.md`.
-
-## Checks
-
-Live graph re-fetched after the final push and verified: all three feeders route through `Normalize Deadline` into `Append to Tracker`; `Append` carries the Relevance mapping and schema entry; `Message a model` carries the CareerRelevance instruction in both messages; `Clean AI` carries the clamp and the null fallback. Two pre-existing n8n warnings unchanged (`Create Calendar Event` allday, `AI Dupe Check` role). New canvas-density advisory appeared (40 ungrouped boxes); cosmetic only, no grouping changed.
-
-Phase 2 acceptance checks 1-3 and Phase 3 checks 1-4 need live Execute runs and are held per the specs until Phase 1 acceptance checks are confirmed. Those runs send real Gmail and write calendar events.
-
-## What Ayodele does next
-
-Run the Phase 1 acceptance executes from `Daily at 09:00` (normal scrape, bad listing URL, zero-survivor listing). Then run the Phase 2/3 acceptance scrapes: confirm new rows land with ISO deadlines and blank-when-unparseable Relevance, and that nothing is dropped on relevance.
+Push repo JSON to live workflow via `update_workflow` (targeted ops, not re-import), re-apply six node groups with one `setNodeGroups`, manual execute, Stage 3 audits per spec.
