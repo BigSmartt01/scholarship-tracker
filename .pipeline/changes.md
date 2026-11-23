@@ -20,6 +20,34 @@ Prior session's working tree was lost (repo was clean at HEAD `6b87444`, 44 node
 - Unit tests: `test_article_parse.js` ALL PASS, `test_normalize_deadline.js` ALL PASS (incl. ordinal). `test_clean_ai.js` fails on missing `scripts/new_clean_ai.js` — pre-existing, out of scope.
 - Diff hygiene: real content change is ~61 unique lines; remainder is connection-key reorder from JSON reserialization, no semantic effect.
 
-## Not yet done (needs live tunnel)
+## Fix after execution 26 (extractor `.all()` semantics)
 
-Push repo JSON to live workflow via `update_workflow` (targeted ops, not re-import), re-apply six node groups with one `setNodeGroups`, manual execute, Stage 3 audits per spec.
+Execution 26 proved the pagination loop fetches all 15 pages, but
+`$('Fetch Listing Page N').all()` returns only the fetch node's latest run in
+n8n 2.48.4 — the extractor emitted 14 cards instead of ~170. Rewrote the
+extractor to parse the loop done-branch `$input` (all 15 HTMLs, in iteration
+order, page = index+1); fetch-node reads kept as fallback for manual runs.
+Harness-verified, pushed live (`Phase 4 fix: extractor done-branch input`),
+re-run as execution 31. `workflows/Scholarship Tracker.json` updated (Extract
+node jsCode only); live == repo on content (whitespace/CRLF noise only).
+
+## Hardening + deadline-normalization fixes (executions 31-39)
+
+- Retry hardening (live + repo): `Fetch Listing Page 1` / `Fetch Listing Page N`
+  (`maxTries: 3`, 2s wait — a Next.js error page on listing page 3 killed
+  execution 34 with no retry); `Read Existing Rows` (`maxTries: 5`, 5s wait —
+  Sheets per-minute quota killed runs 33/36/37); `AI Dupe Check`
+  (`maxTries: 4`, 3s wait — transient Anthropic 502 killed the tail of run 38).
+- Deadline format loop fix: `Detect Duplicates` gained `normDeadline`
+  (`DD/MM/YYYY` -> ISO before compare; update items carry the ISO value so the
+  Sheets write lands normalized). Run 38's ~40/run phantom updates dropped to
+  5 genuine normalizations in run 39. Node-simulation verified.
+- Accepting run: execution 39 (`success`, 2026-11-23T12:46Z, ~22min).
+  Stage 3 evidence in `.pipeline/test-results.md`; verdict in
+  `.pipeline/review.md` (SHIP build, go-live NOT authorized).
+
+## Not done (needs Ayodele's go-ahead)
+
+Go-live: re-enable the six reminder nodes, activate the schedule trigger,
+then write the changelog + claude.md go-live marker. Reminder nodes stay
+disabled and the workflow stays unpublished until then.
