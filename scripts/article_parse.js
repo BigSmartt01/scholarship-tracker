@@ -382,7 +382,7 @@ function extractDegreeLevel(degree, category, programme) {
 }
 
 function relevanceScore(item) {
-  const text = `${item.Field || ''} ${item.Programme || ''} ${item.pageExcerpt || ''} ${item['Eligibility Notes'] || ''}`.toLowerCase();
+  const text = `${item.Field || ''} ${item.EligibleCourses || ''} ${item.Programme || ''} ${item.pageExcerpt || ''} ${item['Eligibility Notes'] || ''}`.toLowerCase();
   const strong = /embedded|biomedical|electrical|mechanical|computer science|artificial intelligence|\bcs\b|energy|power systems|engineering|electronics/;
   const none = /literature|linguistics|theology|fine art|music|nursing only|law\b/.test(text) && !strong.test(text);
   if (none) return 0.2;
@@ -484,9 +484,9 @@ function sanitizeRow(item) {
   if (documents && /https?:\/\/|scholarshipregion\.com/i.test(documents)) documents = null;
   if (documents && documents.length > 240) documents = documents.slice(0, 237) + '...';
 
-  let field = tidy(item.Field) || tidy(item.FieldGuess);
+  let field = tidy(item.Field) || tidy(item.EligibleCourses) || tidy(item.FieldGuess);
   if (isDump(field) || (field && field.length > 80) || /accountancy|adult and non formal/i.test(field || '')) {
-    field = tidy(item.FieldGuess);
+    field = tidy(item.EligibleCourses) || tidy(item.FieldGuess);
   }
   if (field && (/accountancy|adult and non formal/i.test(field) || field.length > 80)) field = null;
   if (field && field.length > 80) field = field.slice(0, 77) + '...';
@@ -508,7 +508,7 @@ function sanitizeRow(item) {
   let relevance = Number.isFinite(relevanceNum)
     ? Math.max(0, Math.min(1, Math.round(relevanceNum * 100) / 100))
     : null;
-  if (relevance == null) relevance = relevanceScore({ ...item, Field: field, Programme: programme });
+  if (relevance == null) relevance = relevanceScore({ ...item, Field: field, EligibleCourses: item.EligibleCourses, Programme: programme });
 
   return {
     Programme: programme,

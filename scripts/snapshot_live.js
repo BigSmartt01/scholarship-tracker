@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-// Snapshot the live workPC workflow into the repo without touching n8n.
+// Snapshot the live Contabo workflow into the repo without touching n8n.
 // Usage: node scripts/snapshot_live.js [liveJsonPath]
 // Keeps repo placeholder credential IDs: live credential objects are
 // replaced with the IDs already present in the repo file (same node name).

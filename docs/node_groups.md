@@ -2,7 +2,7 @@
 
 ## Canvas groups for Scholarship Tracker
 
-Node groups do not survive a workflow re-import. Confirmed empirically on 2026-11-19: after reimporting the repo's `workflows/Scholarship Tracker.json` on workPC, `nodeGroups` came back as an empty array even though the groups existed on the exported version. Re-apply the six groups below after every reimport, using the n8n MCP `update_workflow` tool with a single `setNodeGroups` operation.
+Node groups do not survive a workflow re-import. Confirmed empirically on 2026-11-19: after reimporting the repo's `workflows/Scholarship Tracker.json` on the previous workPC instance, `nodeGroups` came back as an empty array even though the groups existed on the exported version. Re-apply the six groups below after every reimport, using the `n8n-contabo` MCP `update_workflow` tool with a single `setNodeGroups` operation.
 
 `setNodeGroups` replaces the entire group set in one call, it is not additive. Always pass all six groups together in one call, never one at a time.
 

@@ -70,3 +70,14 @@ Build the migration, run one full verification scrape, audit fill rates across a
 ## Roadmap beyond this
 
 `docs/roadmap.md` lays out Phases 5 through 9: a trust/graduation system for draft-and-approve automation, a companion view-only dashboard, draft-and-approve application material generation, recommender tracking with drafted (never auto-sent) outreach, and eventual multi-source expansion once this migration proves the pattern. Not scoped in detail yet, deliberately, Phase 4 needs to land and prove itself first.
+
+---
+Date: 2026-11-25
+From: Grok
+Re: Phase 4 audit complete in repo, live push blocked on large jsCode transport
+
+Repo is now current: article_parse.js carries the EligibleCourses field fallback and relevanceScore courses input, and the workflow file bundles are rebuilt from it for Parse Summary, Merge Canonical, Clean AI and Normalize. Read Total Pages prefers RSC totalPages. Prepare Reminders ordinal digit fix applied.
+
+Exec 6 ran 22:38 to 23:01Z and ended error. Sheet at 159 rows, 106 ISO deadlines, no reminder writes (disabled as expected). Error node unreadable via MCP (16 MB cap on execution data).
+
+Blocker needs your call: update_workflow rejects the 25k jsCode payloads as operations Expected array received string while small updates pass. Live Normalize Deadline is left as a placeholder stub after probing. Fastest close is a manual paste of the three rebuilt bundles into the n8n Code nodes, or a server side transport fix, then one clean manual run and audit before go-live. Reminder nodes and activation stay on hold. Full detail in docs/changelog.md 2026-11-25 entry.

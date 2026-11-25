@@ -16,18 +16,20 @@ An n8n automation that collects Masters-level scholarship opportunities from Sch
 - Gmail and Google Calendar for deadline reminders
 - Anthropic for the bounded AI steps already in the scraper (field fill and uncertain duplicate checks)
 
-## Multi-machine setup
+## Single-instance setup (Contabo)
 
-This repo runs on two independent self-hosted n8n instances: homePC and workPC, each via Docker + ngrok, synced through this git repo. Each instance assigns its own workflow ID, the same workflow can have a different ID on each machine. Never hardcode a workflow ID anywhere in this repo (docs, specs, claude.md, or AGENTS.md itself). Refer to the workflow by name only: "Scholarship Tracker".
+This repo targets one self-hosted n8n instance: Contabo, reached through the MCP server `n8n-contabo`. It is reachable from any PC over HTTPS. There is no homePC/workPC split, no ngrok tunnel, and no per-machine Docker instance. Do not recreate a multi-machine setup, and do not fall back to the old `n8n` or `n8n-docker` server keys.
+
+The instance assigns one workflow ID to "Scholarship Tracker". Never hardcode that ID anywhere in this repo (docs, specs, claude.md, or AGENTS.md itself). Refer to the workflow by name only: "Scholarship Tracker".
 
 At the start of any session, resolve the current ID with one lookup before doing anything else:
-- Try the tool named n8n. If it is not found, try n8n-docker. One or the other is present depending on the machine.
+- Use the MCP server `n8n-contabo` only. If it is not found, stop and report the access error; do not try another server.
 - List or search workflows by the name "Scholarship Tracker".
 - Use whatever ID comes back for the rest of that session only. Do not write that ID into any file.
 
-Before making any change, also pull the live workflow and compare it against workflows/Scholarship Tracker.json in the repo. If they differ, Repo is the source of truth, always. At the start of a session, after resolving the workflow by name: compare the live workflow against workflows/Scholarship Tracker.json. If they differ, re-import the repo file over the live one, then immediately re-apply the six node groups from docs/node_groups.md using one setNodeGroups call (pass all six together, it replaces the whole group set, not additive). Re-import does not break credentials, since credentials resolve by name and both machines use matching credential names, keep it that way, do not rename a credential on one machine without renaming it identically on the other.
+Before making any change, also pull the live workflow and compare it against workflows/Scholarship Tracker.json in the repo. If they differ, the repo file is the source of truth. At the start of a session, after resolving the workflow by name: compare the live workflow against workflows/Scholarship Tracker.json. If they differ, re-import the repo file over the live one, then immediately re-apply the six node groups from docs/node_groups.md using one setNodeGroups call (pass all six together, it replaces the whole group set, not additive). Re-import does not break credentials, since credentials resolve by name on the Contabo instance; keep credential names stable and do not rename a credential without a spec.
 
-At the end of a session, if anything was changed directly on the live canvas rather than through a repo file edit, export the live workflow, overwrite workflows/Scholarship Tracker.json with it, commit, and push, before ending the session. An edit that stays live-only and uncommitted is invisible to the other machine and will be silently lost the next time that machine re-imports.
+At the end of a session, if anything was changed directly on the live canvas rather than through a repo file edit, export the live workflow, overwrite workflows/Scholarship Tracker.json with it, commit, and push, before ending the session. An edit that stays live-only and uncommitted is invisible to the repo and will be silently lost the next time the repo file is re-imported.
 
 ## Data store
 
@@ -56,9 +58,9 @@ Priority dropdown: `High`, `Medium`, `Low`.
 - Status and Priority values must stay inside the sheet dropdowns.
 - Reminder email recipient stays `bigsmartt@protonmail.com` unless a spec changes it. Thresholds in the current code are 30, 14, 7, 3, and 1 days. Day math uses `Africa/Lagos`.
 - Build only what the current phase spec says. Do not implement ahead.
-- Do not re-import `workflows/Scholarship Tracker.json` over the live workflow (resolve it by name, never by a hardcoded ID) until a spec says the export is the source of truth. A re-import can drop credentials and does not preserve node groups, re-apply those after any re-import.
+- The repo file `workflows/Scholarship Tracker.json` is the source of truth. Re-import it over the live workflow to restore it (resolve by name, never by a hardcoded ID). Re-import does not preserve node groups, re-apply the six groups from docs/node_groups.md after any re-import.
 
-Do this now: resolve the live workflow by name, pull it, confirm it matches the repo file and if it doesn't match exactly, update the live workflow to match and immediately confim the groups is still applied or re-apply the six node groups from docs/node_groups,md using one setNodeGroups call (pass all six together, it replaces the whole group set, not additive). Then report back in claude.md what you found before starting anything else.
+Do this now: resolve the live workflow by name, pull it, confirm it matches the repo file and if it doesn't match exactly, update the live workflow to match and immediately confirm the groups are still applied or re-apply the six node groups from docs/node_groups.md using one setNodeGroups call (pass all six together, it replaces the whole group set, not additive). Then report back in claude.md what you found before starting anything else.
 
 - Every agent that changes a workflow, script, or prompt must execute it and wait until that run finishes. A graph-only or JSON-only check is not verification. Use `execute_workflow` in `manual` mode, then `get_workflow_execution` until the status is success or error. Inspect the nodes the change was supposed to reach.
 - If a check needs Gmail, Calendar, Sheets, or another app the agent can reach through MCP, the agent checks it. If the agent cannot reach that app, ask Ayodele to confirm receipt, and wait for that answer before calling the work confirmed.
