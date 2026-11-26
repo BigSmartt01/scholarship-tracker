@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-26 - Live workflow synced to repo, large jsCode transport unblocked
+
+- All 5 stale live nodes pushed from repo via direct MCP HTTP (`scripts/mcp_send.js`): Read Total Pages (981), Parse Summary Fields (Regex) (25917), Normalize Deadline (25866, restores the stub that was calling undefined `sanitizeRow`), Merge Canonical Fields (26002), Clean AI Output & Merge (27568). Each applied cleanly, `appliedOperations: 1`, only the 4 pre-existing validation warnings remain. Re-fetch confirms all 5 now match repo code after whitespace normalization.
+- Root cause of the 2026-11-25 blocker: the MCP tool wrapper was mangling large payloads. Sending the same operations object as JSON over direct HTTP to the `n8n-contabo` MCP endpoint works at 26-29k chars. `updateNodeParameters` with `{jsCode}` is the working op shape; `setNodeParameter` with a `parameters.jsCode` path is rejected as an invalid path.
+- Live was also missing vs repo: Award Type / Award Amount / Eligible Courses / Essay Required label handling, `awardAmountBenefits` / `eligibleCoursesField` / `essayClause` functions, the Field EligibleCourses fallback, and `relevanceScore` courses input, in Merge Canonical and Clean AI. Parse Summary was only missing the 4-line Field/relevance patch. Normalize Deadline was a 2-line stub with no `sanitizeRow`/`tidy` definitions, so any run hitting it would throw. All restored.
+- Remaining diff is cosmetic only: Build and Validate Link List differs by one space in a comment (repo 5094 vs live 5092). Prepare Reminders, Config, Extract Titles and Links, Detect Duplicates match after normalization. Check Eligibility Exclusions and Parse Dupe Verdict match exactly.
+- Repo and live now agree on all parser code. Repo is clean at `7e81d18` on `main`, pushed. Local tests pass: test_article_parse.js ALL PASS, test_normalize_deadline.js ALL PASS.
+- Next steps unchanged: one clean manual run, fill-rate audit, Masters gate re-verification, then re-enable 6 reminder nodes and activate. The exec 6 error node is still unreadable via MCP (16 MB cap); check in the n8n UI if it recurs.
+
 ## 2026-11-25 - Contabo single instance, Phase 4 audit and parser bundle rebuild (live push blocked)
 
 - Single instance now: Contabo via MCP server `n8n-contabo`. AGENTS.md, README.md, docs/node_groups.md, grok.md and scripts/snapshot_live.js updated to retire the homePC/workPC plus ngrok split. scripts/mcp_send.js still points at the retired ngrok server keys and needs updating to `n8n-contabo` only. scripts/snapshot_home.js retired.

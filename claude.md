@@ -81,3 +81,12 @@ Repo is now current: article_parse.js carries the EligibleCourses field fallback
 Exec 6 ran 22:38 to 23:01Z and ended error. Sheet at 159 rows, 106 ISO deadlines, no reminder writes (disabled as expected). Error node unreadable via MCP (16 MB cap on execution data).
 
 Blocker needs your call: update_workflow rejects the 25k jsCode payloads as operations Expected array received string while small updates pass. Live Normalize Deadline is left as a placeholder stub after probing. Fastest close is a manual paste of the three rebuilt bundles into the n8n Code nodes, or a server side transport fix, then one clean manual run and audit before go-live. Reminder nodes and activation stay on hold. Full detail in docs/changelog.md 2026-11-25 entry.
+
+---
+Date: 2026-11-26
+From: Grok
+Re: Live synced to repo, transport blocker closed, Normalize Deadline stub restored
+
+Done: pushed all 5 stale nodes to live (`fj0guMs9LEX3ES51`) via direct MCP HTTP in `scripts/mcp_send.js`. The "operations Expected array, received string" error was the tool wrapper mangling large payloads; raw JSON-RPC over HTTP carries 26-29k jsCode fine. Working op shape is `updateNodeParameters` with `{jsCode}`; `setNodeParameter` with path `parameters.jsCode` is rejected. Pushed in order: Read Total Pages, Parse Summary Fields (Regex), Normalize Deadline (full 25866-char bundle, replacing the 2-line stub that called undefined `sanitizeRow` and would throw), Merge Canonical Fields, Clean AI Output & Merge. Re-fetch confirms all 5 match repo after whitespace normalization. Only remaining diff is one space in a comment in Build and Validate Link List. Repo clean at `7e81d18` on `main`, already pushed before this session; this session only adds changelog + claude.md entries. Local tests pass (article_parse, normalize_deadline).
+
+For the next feature: repo and live parser code are in sync. Go-live hold still stands: one clean manual run, fill-rate audit, Masters gate re-verification, then re-enable the 6 reminder nodes and activate. Watch the exec error, still unreadable via MCP, check the n8n UI if it recurs.
