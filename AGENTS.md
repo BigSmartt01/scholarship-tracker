@@ -27,7 +27,7 @@ At the start of any session, resolve the current ID with one lookup before doing
 - List or search workflows by the name "Scholarship Tracker".
 - Use whatever ID comes back for the rest of that session only. Do not write that ID into any file.
 
-Before making any change, also pull the live workflow and compare it against workflows/Scholarship Tracker.json in the repo. If they differ, the repo file is the source of truth. At the start of a session, after resolving the workflow by name: compare the live workflow against workflows/Scholarship Tracker.json. If they differ, re-import the repo file over the live one, then immediately re-apply the six node groups from docs/node_groups.md using one setNodeGroups call (pass all six together, it replaces the whole group set, not additive). Re-import does not break credentials, since credentials resolve by name on the Contabo instance; keep credential names stable and do not rename a credential without a spec.
+Before making any change, also pull the live workflow and compare it against workflows/Scholarship Tracker.json in the repo. If they differ, the repo file is the source of truth. At the start of a session, after resolving the workflow by name: compare the live workflow against workflows/Scholarship Tracker.json. If they differ, re-import the repo file over the live one, then immediately re-apply the node groups from docs/node_groups.md using one setNodeGroups call (pass all groups together, it replaces the whole group set, not additive). docs/node_groups.md is the canonical group source after any re-import, always follow it. Re-import does not break credentials, since credentials resolve by name on the Contabo instance; keep credential names stable and do not rename a credential without a spec.
 
 At the end of a session, if anything was changed directly on the live canvas rather than through a repo file edit, export the live workflow, overwrite workflows/Scholarship Tracker.json with it, commit, and push, before ending the session. An edit that stays live-only and uncommitted is invisible to the repo and will be silently lost the next time the repo file is re-imported.
 
@@ -58,9 +58,9 @@ Priority dropdown: `High`, `Medium`, `Low`.
 - Status and Priority values must stay inside the sheet dropdowns.
 - Reminder email recipient stays `bigsmartt@protonmail.com` unless a spec changes it. Thresholds in the current code are 30, 14, 7, 3, and 1 days. Day math uses `Africa/Lagos`.
 - Build only what the current phase spec says. Do not implement ahead.
-- The repo file `workflows/Scholarship Tracker.json` is the source of truth. Re-import it over the live workflow to restore it (resolve by name, never by a hardcoded ID). Re-import does not preserve node groups, re-apply the six groups from docs/node_groups.md after any re-import.
+- The repo file `workflows/Scholarship Tracker.json` is the source of truth. Re-import it over the live workflow to restore it (resolve by name, never by a hardcoded ID). Re-import does not preserve node groups, re-apply the groups from docs/node_groups.md after any re-import.
 
-Do this now: resolve the live workflow by name, pull it, confirm it matches the repo file and if it doesn't match exactly, update the live workflow to match and immediately confirm the groups are still applied or re-apply the six node groups from docs/node_groups.md using one setNodeGroups call (pass all six together, it replaces the whole group set, not additive). Then report back in claude.md what you found before starting anything else.
+Do this now: resolve the live workflow by name, pull it, confirm it matches the repo file and if it doesn't match exactly, update the live workflow to match and immediately confirm the groups are still applied or re-apply the node groups from docs/node_groups.md using one setNodeGroups call (pass all groups together, it replaces the whole group set, not additive). Then report back in claude.md what you found before starting anything else.
 
 - Every agent that changes a workflow, script, or prompt must execute it and wait until that run finishes. A graph-only or JSON-only check is not verification. Use `execute_workflow` in `manual` mode, then `get_workflow_execution` until the status is success or error. Inspect the nodes the change was supposed to reach.
 - If a check needs Gmail, Calendar, Sheets, or another app the agent can reach through MCP, the agent checks it. If the agent cannot reach that app, ask Ayodele to confirm receipt, and wait for that answer before calling the work confirmed.
@@ -88,6 +88,7 @@ Ayodele passes `claude.md` between sessions. Grok writes every finding and reply
 2. Grok implements exactly what the current spec scopes, nothing more, then executes the live workflow and waits for the run to finish.
 3. Update `docs/changelog.md` on every meaningful change in the same turn. Do not create a second changelog. Record what changed, where it lives, failures reversed, and assumptions.
 4. After the run is confirmed, append the evidence to `claude.md`, a short status to `grok.md`, then commit all changes and push. If Gmail or another app is involved and MCP cannot see it, ask Ayodele to check that app and wait for the answer.
+5. Tag every implemented feature or phase in git (for example `phase-4`, `phase-5`, or `feature-<name>`), pointing at the commit that ships it, and push the tag with the commit. A feature without a tag is not finished.
 
 ## Tool use rule
 

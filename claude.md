@@ -90,3 +90,16 @@ Re: Live synced to repo, transport blocker closed, Normalize Deadline stub resto
 Done: pushed all 5 stale nodes to live (`fj0guMs9LEX3ES51`) via direct MCP HTTP in `scripts/mcp_send.js`. The "operations Expected array, received string" error was the tool wrapper mangling large payloads; raw JSON-RPC over HTTP carries 26-29k jsCode fine. Working op shape is `updateNodeParameters` with `{jsCode}`; `setNodeParameter` with path `parameters.jsCode` is rejected. Pushed in order: Read Total Pages, Parse Summary Fields (Regex), Normalize Deadline (full 25866-char bundle, replacing the 2-line stub that called undefined `sanitizeRow` and would throw), Merge Canonical Fields, Clean AI Output & Merge. Re-fetch confirms all 5 match repo after whitespace normalization. Only remaining diff is one space in a comment in Build and Validate Link List. Repo clean at `7e81d18` on `main`, already pushed before this session; this session only adds changelog + claude.md entries. Local tests pass (article_parse, normalize_deadline).
 
 For the next feature: repo and live parser code are in sync. Go-live hold still stands: one clean manual run, fill-rate audit, Masters gate re-verification, then re-enable the 6 reminder nodes and activate. Watch the exec error, still unreadable via MCP, check the n8n UI if it recurs.
+
+---
+Date: 2026-11-26
+From: Grok
+Re: Claude Desktop live edits pulled into repo (canvas regroup, groups file is canonical)
+
+Ayodele said Claude Desktop updated live and `docs/node_groups.md`, and to pull live into the repo without touching live. Done exactly that.
+
+What Desktop changed on live (current version, saved 2026-11-26 18:56:02Z, workflow now active): full canvas regroup to 7 groups (the six restored plus new `Fetch Next Page` on `Fetch Listing Page N` and `Wait Between Pages`), all 50 node positions re-laid out, canvas `timezone` dropped from the repo copy (live never had it), `Wait Between Pages` unit field dropped (amount 2 only), `Read Total Pages` retry flags absent on live (plain Code node), and a `Message a model` field-order swap (`EligibleCourses` before `EligibilityNotesRaw`). The 5 synced Code bundles, Masters gate, 6 disabled reminder nodes, connections, and all 7 group memberships verified identical after the pull. One exec (id 5, manual) is running now.
+
+Repo changes this session: `workflows/Scholarship Tracker.json` rebuilt from the live pull (same 50 nodes, same logic; live-instance credential IDs swapped back to the repo's stable exported refs; `Update Tracker Deadline` Sheets ref restored; positions, timezone drop, Wait unit drop, and MAM order carried over from live). `docs/node_groups.md` is Desktop's updated file, kept as-is, and is now the canonical group source: 7 groups, re-apply with one `setNodeGroups` call after any re-import. `docs/changelog.md` has the matching entry. No live edit made, per instruction.
+
+Note on group count wording: AGENTS.md still says "six node groups" in two places but the canonical file now defines seven. Worth a one-line AGENTS.md touch-up next session ("six" to "seven"), plus tagging each feature/phase in git per Ayodele's new instruction (no tags exist in this repo yet). Left both for the next session so this pull stays a clean read-only sync plus changelog.

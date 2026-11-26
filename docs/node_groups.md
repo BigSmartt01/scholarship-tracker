@@ -2,11 +2,11 @@
 
 ## Canvas groups for Scholarship Tracker
 
-Node groups do not survive a workflow re-import. Confirmed empirically on 2026-11-19: after reimporting the repo's `workflows/Scholarship Tracker.json` on the previous workPC instance, `nodeGroups` came back as an empty array even though the groups existed on the exported version. Re-apply the six groups below after every reimport, using the `n8n-contabo` MCP `update_workflow` tool with a single `setNodeGroups` operation.
+Updated 2026-11-21, after the Phase 4 pagination/update-on-change build added 7 new nodes (50 total now, workflow id changes per instance as always, currently `fj0guMs9LEX3ES51` on Contabo).
 
-`setNodeGroups` replaces the entire group set in one call, it is not additive. Always pass all six groups together in one call, never one at a time.
+Node groups do not survive a workflow re-import. Confirmed twice now. Re-apply the seven groups below after every reimport, using the n8n MCP `update_workflow` tool with a single `setNodeGroups` operation, all seven together in one call (it replaces the whole group set, not additive).
 
-Each group below is a strict single-entry, single-exit chain. This graph has real branch points and two loop-backs (`Wait1 -> Loop Over Items1`, `Wait Between Pages -> Loop Over Listing Pages`), so broader "whole phase" groupings will be rejected by n8n. Do not try to make fewer, larger groups without re-checking the actual connections first, several intuitive groupings (by pipeline phase) fail this constraint. 29 nodes stay ungrouped for this reason: they are genuine branch, merge, loop, or terminal points (`Config`, `Fetch Listing Page 1`, `Listing Fetch Failed?`, `Log Listing Error (stop here)`, `Read Total Pages`, `Loop Over Listing Pages`, `Fetch Listing Page N`, `Wait Between Pages`, `Any Survivors?`, `Loop Over Items1`, `Needs AI Dupe Check?`, `AI Says Dupe?`, `Fetch Detail Page`, `Detail Fetch Failed?`, `Mark Unreachable`, `Extract Detail Content`, `Parse Summary Fields (Regex)`, `Canonical Page?`, `Check Eligibility Exclusions`, `Masters Programme?`, `Still Eligible?`, `Mark Not Eligible`, `Normalize Deadline`, `Append to Tracker`, `Wait1`, `Scrape Pass Complete`, `Deadline Changed?`, `Update Tracker Deadline`, `Daily at 09:00`). That's expected, not a mistake to fix. Phase 4 added seven nodes (`Fetch Listing Page 1`, `Read Total Pages`, `Loop Over Listing Pages`, `Fetch Listing Page N`, `Wait Between Pages`, `Deadline Changed?`, `Update Tracker Deadline`); all seven are branch/loop/terminal points so none can join a group. The `Parse Listing` group is unchanged (`Extract Titles & Links -> Build & Validate Link List` is still a strict chain).
+Each group is a strict single-entry, single-exit chain. Do not try to make fewer, larger groups without checking the actual connections first.
 
 ```json
 [
@@ -15,10 +15,15 @@ Each group below is a strict single-entry, single-exit chain. This graph has rea
   {"name": "Compare Existing", "nodeNames": ["Read Existing Rows", "Detect Duplicates"]},
   {"name": "AI Dupe Verdict", "nodeNames": ["AI Dupe Check", "Parse Dupe Verdict"]},
   {"name": "Canonical Page Merge", "nodeNames": ["Fetch Canonical Page", "Extract Canonical Content", "Merge Canonical Fields"]},
-  {"name": "AI Extraction", "nodeNames": ["Message a model", "Clean AI Output & Merge"]}
+  {"name": "AI Extraction", "nodeNames": ["Message a model", "Clean AI Output & Merge"]},
+  {"name": "Fetch Next Page", "nodeNames": ["Fetch Listing Page N", "Wait Between Pages"]}
 ]
 ```
 
-Result: 50 total nodes collapse to 35 top-level boxes (29 ungrouped nodes plus 6 groups). True "7 or fewer" is not reachable without restructuring the graph itself, which is a correctness-risking change, not a cosmetic one, and is out of scope unless a spec explicitly calls for it.
+New since Phase 4: `Fetch Next Page`, the pagination loop's two linear nodes (single entry from `Loop Over Listing Pages` output 1, single loop-back exit to the same node).
 
-If a future phase adds or renames nodes, update this file in the same change, do not let it drift from what is actually in `workflows/Scholarship Tracker.json`.
+Still correctly ungrouped (27 nodes), genuine branch or merge points, do not try to group them without re-checking connections: `Daily at 09:00`, `Config`, `Listing Fetch Failed?`, `Log Listing Error (stop here)`, `Fetch Listing Page 1`, `Read Total Pages`, `Loop Over Listing Pages`, `Any Survivors?`, `Loop Over Items1`, `Needs AI Dupe Check?`, `AI Says Dupe?`, `Fetch Detail Page`, `Detail Fetch Failed?`, `Mark Unreachable`, `Extract Detail Content`, `Parse Summary Fields (Regex)`, `Canonical Page?`, `Check Eligibility Exclusions`, `Masters Programme?`, `Still Eligible?`, `Mark Not Eligible`, `Normalize Deadline`, `Deadline Changed?`, `Update Tracker Deadline`, `Append to Tracker`, `Wait1`, `Scrape Pass Complete`.
+
+Result: 50 total nodes collapse to 34 top-level boxes. Still over the "aim for 7" ceiling, same reason as before, this graph has real branches and loop-backs that resist broad grouping. Not worth restructuring the graph itself just to hit a cosmetic number.
+
+If a future phase adds or renames nodes, update this file in the same change.

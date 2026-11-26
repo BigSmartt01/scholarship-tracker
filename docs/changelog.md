@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-26 - Pulled Claude Desktop live edits into repo (canvas regroup, no logic change)
+
+- Claude Desktop updated the live workflow (saved 2026-11-26 18:56:02Z, now active) and `docs/node_groups.md`. Pulled live via `n8n-contabo`, compared node by node against `workflows/Scholarship Tracker.json`, rebuilt the repo file from live.
+- What changed on live: full canvas regroup to 7 groups (six restored plus new `Fetch Next Page` covering `Fetch Listing Page N` and `Wait Between Pages`), all 50 node positions re-laid out, canvas `timezone` dropped (`Africa/Lagos` was repo-only, live never had it), `Wait Between Pages` `unit` field dropped (amount 2 only), `Read Total Pages` retry flags dropped (plain Code node on live), `Message a model` field order swap (`EligibleCourses` before `EligibilityNotesRaw`). The 5 synced Code bundles, Masters gate, reminder disabled flags, connections, and all 7 group memberships verified identical after the pull.
+- Credentials: live uses Contabo-instance credential IDs, repo keeps its stable exported refs (Sheets, Gmail, Calendar, Anthropic). `Update Tracker Deadline` needed its Sheets credential ref restored after the pull since live shows the Sheets cred but the repo convention stores the exported ID. Reminder nodes that show no credential on live (disabled Gmail write-back path) keep their repo refs.
+- `docs/node_groups.md` (Claude Desktop's update) is now the canonical group source: 7 groups, 27 ungrouped nodes, re-apply with one `setNodeGroups` call after any re-import. It says the live workflow ID in the header, so never copy that ID into other repo files.
+- Go-live hold unchanged: 6 reminder nodes disabled, workflow active flag is live-side only (repo file has no active flag), exec 5 is running a manual pass now. Exec error node still unreadable via MCP (16 MB cap); check the n8n UI if it recurs.
+
 ## 2026-11-26 - Live workflow synced to repo, large jsCode transport unblocked
 
 - All 5 stale live nodes pushed from repo via direct MCP HTTP (`scripts/mcp_send.js`): Read Total Pages (981), Parse Summary Fields (Regex) (25917), Normalize Deadline (25866, restores the stub that was calling undefined `sanitizeRow`), Merge Canonical Fields (26002), Clean AI Output & Merge (27568). Each applied cleanly, `appliedOperations: 1`, only the 4 pre-existing validation warnings remain. Re-fetch confirms all 5 now match repo code after whitespace normalization.
