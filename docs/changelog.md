@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-26 - Reminder notifications activated (go-live)
+
+- Ayodele asked for the calendar and email notification nodes to be turned on, nothing else changed.
+- Live: all 6 reminder nodes enabled in one `update_workflow` call (10 ops, all applied): `Send Gmail Reminder`, `Label Sent Reminder`, `Mark Reminder Sent`, `Create Calendar Event`, `Update Calendar Event`, `Save Calendar Event ID`. Four of them had lost their credential links on live, so re-attached the Contabo credentials in the same call: Gmail account to the two Gmail nodes, Sheets account to the two Sheets write-back nodes. Calendar nodes already had the Calendar credential. Verified by re-fetch: only those 6 nodes changed, connections, groups, positions, and all other nodes untouched. Only the 4 pre-existing validation warnings remain.
+- Repo: same 6 nodes set to `disabled: false` in `workflows/Scholarship Tracker.json`, keeping the repo's stable exported credential refs. New version saved on live, workflow already active, so reminders now run on the daily schedule.
+- This is the go-live moment held since Phase 4: reminders are live, watch the next scheduled run (Daily at 09:00) for real Gmail sends and Calendar events.
+
 ## 2026-11-26 - Pulled Claude Desktop live edits into repo (canvas regroup, no logic change)
 
 - Claude Desktop updated the live workflow (saved 2026-11-26 18:56:02Z, now active) and `docs/node_groups.md`. Pulled live via `n8n-contabo`, compared node by node against `workflows/Scholarship Tracker.json`, rebuilt the repo file from live.
