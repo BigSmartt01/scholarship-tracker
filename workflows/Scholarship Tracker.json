@@ -238,7 +238,7 @@
       "credentials": {
         "googleCalendarOAuth2Api": {
           "id": "FjKaa8dxmBi1rZoR",
-          "name": "Google Calendar account"
+          "name": "ayosmartGmail"
         }
       }
     },
@@ -272,7 +272,7 @@
       "credentials": {
         "googleCalendarOAuth2Api": {
           "id": "FjKaa8dxmBi1rZoR",
-          "name": "Google Calendar account"
+          "name": "ayosmartGmail"
         }
       }
     },
