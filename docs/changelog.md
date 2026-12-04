@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-04 - Overdue cleanup, calendar error guard, repo pulled to live (50 -> 54 nodes)
+
+- Live had drifted ahead of the repo with the overdue-deletion feature (53 nodes). Pulled it in, then fixed three defects on top:
+  - `Identify Overdue Rows` computed `_rowNumber = idx + 2` and deleted rows in ascending order, so each delete shifted the rows below it and later deletes removed the wrong rows. Now sorts survivors high-to-low before returning them, so deletions never shift a pending row.
+  - `Delete Overdue Row` had lost its Sheets credential on live. Restored `googleSheetsOAuth2Api` (Contabo id `vBYGqwZZrVR1UbAV`).
+  - A revoked Calendar token made `Create Calendar Event` / `Update Calendar Event` emit `{error}` items that flowed into `Save Calendar Event ID`, whose `Column to Match On` expression then resolved empty and crashed the run (exec 517). Added a Filter node, `Calendar Event Saved?`, requiring `$json.id` to exist, wired both calendar nodes into it and it into the save node.
+  - New groups `Overdue Cleanup` and `Calendar Event Save`; old 10-node `Reminders` group split into `Email Reminder` (4) + `Calendar Event Save` (2) because the filter added a second exit. See `docs/node_groups.md`.
+- Pushed as one draft update, published as version `b4786f60-7cde-4fc7-8845-317191e988cc`, then re-snapshotted live into `workflows/Scholarship Tracker.json` (now mirrors live exactly, 54 nodes).
+- **Open blocker:** the `Google Calendar account` credential (id `WYssxlLZgPz8ZaK8`) is still revoked. It needs reconnecting in the n8n UI before calendar events resume; the new filter means a revoked token now skips the calendar silently instead of crashing the run, so that reconnect can't wait on a visible failure.
+- Pre-existing validation warnings unchanged: `Create Calendar Event` `allday` must be `"yes"`, and the two LangChain `role` fields. Canvas still 42 top-level boxes, over the 7 ceiling; not restructured.
+
 ## 2026-11-26 - Reminder notifications activated (go-live)
 
 - Ayodele asked for the calendar and email notification nodes to be turned on, nothing else changed.
