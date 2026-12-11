@@ -1,0 +1,1965 @@
+{
+  "name": "OIS Scholarships - 1. Discovery & Enrichment",
+  "description": "Modular $0-first Scholarship Discovery & Enrichment: HTTP RSC/DOM parse -> Local Crawl4AI fallback -> Gemini Flash-Lite Free Tier fallback, official portal URL extraction, stopword dedup, and Data Table + Sheet1 sync.",
+  "nodes": [
+    {
+      "name": "Manual Discovery Run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        656
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Init Discovery Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        864
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const inp = $input.first()?.json || {};\nconst now = new Date();\nconst runId = String(inp.runId || ('ois_disc_' + now.toISOString().replace(/[^0-9]/g, '').slice(0, 14)));\nconst maxPages = Math.min(15, Math.max(1, Number(inp.maxPages || 6)));\nconst maxDetailPerRun = Math.min(50, Math.max(1, Number(inp.maxDetailPerRun || 25)));\nconst minRelevance = 0.45;\nconst proto = 'https' + '://';\nconst localProto = 'http' + '://';\nconst todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);\nconst sd = $getWorkflowStaticData('global');\nsd.activeRun = {\n  runId,\n  startedAt: now.toISOString(),\n  pagesFetched: 0,\n  cardsDiscovered: 0,\n  deadlineUpdates: 0,\n  detailProcessed: 0,\n  accepted: 0,\n  rejected: 0,\n  fastPathHits: 0,\n  crawl4aiCalls: 0,\n  llmCalls: 0,\n  officialUrlsFound: 0\n};\nreturn [{\n  json: {\n    runId,\n    todayIso,\n    maxPages,\n    maxDetailPerRun,\n    minRelevance,\n    listingBaseUrl: proto + 'scholarsregion.com/masters-scholarships',\n    siteOrigin: proto + 'scholarsregion.com',\n    crawl4aiUrl: localProto + 'crawl4ai:11235/crawl'\n  }\n}];"
+      }
+    },
+    {
+      "name": "Load Known Scholarships",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        496,
+        864
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "IQltA3Y3aDA1AFgT",
+          "cachedResultName": "ois_scholarships"
+        },
+        "returnAll": true
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "alwaysOutputData": true
+    },
+    {
+      "name": "Fetch Listing Page 1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        864
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Init Discovery Config').first().json.listingBaseUrl }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "Accept",
+              "value": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Parse Page 1 & Plan Pages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        864
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const cfg = $('Init Discovery Config').first().json;\nconst res = $input.first()?.json || {};\nconst html = typeof res === 'string' ? res : String(res.data || '');\nif (!html || res.error) {\n  throw new Error('Listing Page 1 unreachable: ' + String(res.error?.message || res.error || 'empty_body'));\n}\nconst tp = html.match(/totalPages[\\\\\"']*\\s*[:=]\\s*(\\d+)/);\nconst ofMatches = [...html.matchAll(/of\\s*(?:<!--[^-]*-->\\s*)*(\\d+)/gi)];\nconst lastOf = ofMatches.length ? ofMatches[ofMatches.length - 1] : null;\nconst detectedPages = tp ? parseInt(tp[1], 10) : (lastOf ? parseInt(lastOf[1], 10) : 1);\nconst totalPages = Math.min(cfg.maxPages, Math.max(1, detectedPages || 1));\n\nfunction extractCardsFromHtml(rawHtml, pageNum) {\n  const out = [];\n  const cards = [...String(rawHtml || '').matchAll(/<a[^>]*class=\"[^\"]*contents[^\"]*\"[^>]*href=\"(\\/scholarship\\/[^\"]+)\"[^>]*>([\\s\\S]*?)<\\/a>/gi)];\n  for (const card of cards) {\n    const href = card[1];\n    const inner = card[2].replace(/<[^>]+>/g, '|').replace(/\\|+/g, '|').replace(/\\s+/g, ' ').trim();\n    const parts = inner.split('|').map(s => s.trim()).filter(Boolean);\n    const regionIdx = parts.findIndex(pp => /^scholarship region$/i.test(pp));\n    if (regionIdx < 0 || regionIdx + 1 >= parts.length) continue;\n    const title = parts[regionIdx - 1] || '';\n    const country = parts[regionIdx + 1] || '';\n    const category = parts[regionIdx + 2] || '';\n    const deadlinePart = parts.slice(regionIdx + 3).join(' ');\n    const dm = deadlinePart.match(/deadline:\\s*([0-9\\/\\-a-zA-Z ,]+?)(?:$|\\|)/i);\n    const deadlineText = dm ? dm[1].trim() : '';\n    if (!title) continue;\n    out.push({ title, href, country, category, deadlineText, page: pageNum });\n  }\n  return out;\n}\n\nconst sd = $getWorkflowStaticData('global');\nsd.pageCards = extractCardsFromHtml(html, 1);\nif (sd.activeRun) sd.activeRun.pagesFetched = 1;\n\nif (totalPages <= 1) {\n  return [{ json: { _hasMorePages: false, page: 1, totalPages, pageUrl: '' } }];\n}\nconst pages = [];\nfor (let p = 2; p <= totalPages; p++) {\n  pages.push({ json: { _hasMorePages: true, page: p, totalPages, pageUrl: cfg.listingBaseUrl + '?page=' + p } });\n}\nreturn pages;"
+      }
+    },
+    {
+      "name": "More Listing Pages?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        752,
+        752
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json._hasMorePages }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "name": "Pre-Filter & Stopword Dedup",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const cfg = $('Init Discovery Config').first().json;\nconst sd = $getWorkflowStaticData('global');\nconst rawCards = Array.isArray(sd.pageCards) ? sd.pageCards : [];\nsd.pageCards = [];\n\nconst knownItems = $('Load Known Scholarships').all().map(i => i.json || {}).filter(r => r && r.scholarshipKey);\nconst knownByKey = new Map();\nconst knownBySource = new Map();\nconst knownTokens = [];\n\nconst STOPWORDS = new Set([\n  'the','of','for','in','at','to','and','or','on','by','with','from','as','an','a','all',\n  'university','universities','college','institute','school','academy',\n  'scholarship','scholarships','fellowship','fellowships','bursary','bursaries','grant','grants',\n  'award','awards','studentship','studentships','assistantship','assistantships','funding','tuition','waiver',\n  'masters','master','msc','mba','mphil','mres','llm','mph','med','meng','postgraduate','graduate','degree','program','programme',\n  'international','students','student','fully','funded','full','partial','study','abroad','developing','countries','global','world','africa','african','nigerian','nigeria'\n]);\n\nfunction normTokens(title) {\n  const cleaned = String(title || '').toLowerCase()\n    .replace(/\\b(19|20)\\d{2}(?:[-\\/]\\d{2,4})?\\b/g, ' ')\n    .replace(/[^a-z0-9\\s]/g, ' ')\n    .replace(/\\s+/g, ' ')\n    .trim();\n  const toks = cleaned.split(' ').filter(w => w.length >= 3 && !STOPWORDS.has(w));\n  return new Set(toks);\n}\n\nfunction jaccard(a, b) {\n  if (!a.size || !b.size) return 0;\n  let inter = 0;\n  for (const t of a) if (b.has(t)) inter++;\n  const union = a.size + b.size - inter;\n  return union ? inter / union : 0;\n}\n\nconst MONTHS = { jan:'01',january:'01',feb:'02',february:'02',mar:'03',march:'03',apr:'04',april:'04',may:'05',jun:'06',june:'06',jul:'07',july:'07',aug:'08',august:'08',sep:'09',sept:'09',september:'09',oct:'10',october:'10',nov:'11',november:'11',dec:'12',december:'12' };\nfunction parseDateSafe(val) {\n  const s = String(val || '').replace(/(\\d+)(?:st|nd|rd|th)/gi, '$1').trim();\n  if (!s || /not specified|varies|rolling|ongoing|open/i.test(s)) return '';\n  let m = s.match(/\\b(\\d{4})-(\\d{1,2})-(\\d{1,2})\\b/);\n  if (m) return m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0');\n  m = s.match(/\\b(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{4})\\b/);\n  if (m) {\n    const a = Number(m[1]), b = Number(m[2]), y = Number(m[3]);\n    if (a > 12 && b <= 12) return y + '-' + String(b).padStart(2, '0') + '-' + String(a).padStart(2, '0');\n    if (b > 12 && a <= 12) return y + '-' + String(a).padStart(2, '0') + '-' + String(b).padStart(2, '0');\n    if (a <= 12 && b <= 12) return y + '-' + String(b).padStart(2, '0') + '-' + String(a).padStart(2, '0');\n  }\n  const mRe = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';\n  m = s.match(new RegExp('\\\\b(' + mRe + ')\\\\s+(\\\\d{1,2}),?\\\\s+(\\\\d{4})\\\\b', 'i'));\n  if (m && MONTHS[m[1].toLowerCase()]) return m[3] + '-' + MONTHS[m[1].toLowerCase()] + '-' + m[2].padStart(2, '0');\n  m = s.match(new RegExp('\\\\b(\\\\d{1,2})\\\\s+(' + mRe + '),?\\\\s+(\\\\d{4})\\\\b', 'i'));\n  if (m && MONTHS[m[2].toLowerCase()]) return m[3] + '-' + MONTHS[m[2].toLowerCase()] + '-' + m[1].padStart(2, '0');\n  return '';\n}\n\nfor (const r of knownItems) {\n  knownByKey.set(String(r.scholarshipKey).toLowerCase(), r);\n  if (r.sourceUrl) knownBySource.set(String(r.sourceUrl).toLowerCase().replace(/\\/+$/, ''), r);\n  if (r.programme && r.status !== 'Rejected_Auto') {\n    knownTokens.push({ key: r.scholarshipKey, tokens: normTokens(r.programme) });\n  }\n}\n\nconst OPP_RE = /\\b(?:scholarships?|fellowships?|bursar(?:y|ies)|studentships?|grants?|financial aid|tuition (?:waiver|discount|funding)|assistantships?)\\b/i;\nconst UG_RE = /\\b(?:undergraduates?|bachelor(?:'s|s)?|bsc|ba|llb|high school|secondary school|essay competition)\\b/i;\nconst PHD_RE = /\\b(?:phd|doctoral|doctorate|postdoc|postdoctoral)\\b/i;\nconst MASTERS_RE = /\\b(?:masters?|master['’]s|msc|mba|mphil|mres|llm|mph|med|meng|postgraduate)\\b/i;\nconst NOISE_RE = /^\\s*(?:top\\s+\\d+|meet\\b|how\\b.*(?:graduated|secured|won)|young\\s+(?:lady|man|scholar))|\\b(?:list of|roundup|complete list|overall best student|cgpa|free gemini)\\b/i;\n\nconst seenInRun = new Set();\nconst deadlineUpdates = [];\nconst fetchQueue = [];\nconst todayMs = Date.parse(cfg.todayIso + 'T00:00:00Z');\n\nfor (const c of rawCards) {\n  const title = String(c.title || '').replace(/\\s+/g, ' ').trim();\n  const href = String(c.href || '').trim();\n  if (!title || !href) continue;\n  const slugMatch = href.match(/\\/scholarship\\/([a-z0-9-]+)\\/?$/i);\n  if (!slugMatch) continue;\n  const scholarshipKey = slugMatch[1].toLowerCase();\n  const sourceUrl = cfg.siteOrigin + '/scholarship/' + scholarshipKey;\n  if (seenInRun.has(scholarshipKey)) continue;\n  seenInRun.add(scholarshipKey);\n\n  const listingDeadlineIso = parseDateSafe(c.deadlineText);\n  const existing = knownByKey.get(scholarshipKey) || knownBySource.get(sourceUrl.toLowerCase());\n  const isBrokenPoisonedRow = Boolean(existing && (!String(existing.programme || '').trim() || String(existing.extractionTier || '').includes('undefined_llm_err')));\n\n  if (existing && !isBrokenPoisonedRow) {\n    if (existing.status === 'Rejected_Auto' || existing.status === 'Archived_Expired') continue;\n    if (listingDeadlineIso && existing.deadlineIso && listingDeadlineIso !== existing.deadlineIso) {\n      const newMs = Date.parse(listingDeadlineIso + 'T00:00:00Z');\n      if (newMs >= todayMs) {\n        deadlineUpdates.push({\n          json: {\n            _action: 'deadline_update',\n            scholarshipKey,\n            sourceUrl,\n            programme: existing.programme || title,\n            deadlineIso: listingDeadlineIso,\n            oldDeadlineIso: existing.deadlineIso\n          }\n        });\n      }\n    }\n    continue;\n  }\n\n  if (!OPP_RE.test(title) || NOISE_RE.test(title)) continue;\n  if (UG_RE.test(title) && !MASTERS_RE.test(title)) continue;\n  if (PHD_RE.test(title) && !MASTERS_RE.test(title)) continue;\n  const cat = String(c.category || '');\n  if (cat && /\\b(?:phd|doctoral|undergraduate|bachelor)\\b/i.test(cat) && !MASTERS_RE.test(cat)) continue;\n  if (listingDeadlineIso && Date.parse(listingDeadlineIso + 'T00:00:00Z') < todayMs) continue;\n\n  const candToks = normTokens(title);\n  let dup = false;\n  if (!isBrokenPoisonedRow && candToks.size >= 2) {\n    for (const k of knownTokens) {\n      if (jaccard(candToks, k.tokens) >= 0.8) { dup = true; break; }\n    }\n  }\n  if (dup) continue;\n  knownTokens.push({ key: scholarshipKey, tokens: candToks });\n\n  fetchQueue.push({\n    json: {\n      _action: 'fetch_detail',\n      scholarshipKey,\n      sourceUrl,\n      listingTitle: title,\n      listingCountry: String(c.country || '').trim(),\n      listingCategory: cat.trim(),\n      listingDeadlineText: String(c.deadlineText || '').trim(),\n      listingDeadlineIso,\n      page: c.page || 1,\n      reRepair: isBrokenPoisonedRow\n    }\n  });\n}\n\nfetchQueue.sort((a, b) => {\n  const da = a.json.listingDeadlineIso || '9999-12-31';\n  const db = b.json.listingDeadlineIso || '9999-12-31';\n  return da.localeCompare(db);\n});\n\nconst cappedQueue = fetchQueue.slice(0, cfg.maxDetailPerRun);\nif (sd.activeRun) {\n  sd.activeRun.cardsDiscovered = rawCards.length;\n  sd.activeRun.deadlineUpdates = deadlineUpdates.length;\n}\nreturn [...deadlineUpdates, ...cappedQueue];"
+      },
+      "executeOnce": true
+    },
+    {
+      "name": "Fetch Listing Page N",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1200,
+        560
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.pageUrl }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1500,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Collect Page N Cards",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1424,
+        560
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const pageMeta = $('Loop Listing Pages').item.json || {};\nconst res = $input.first()?.json || {};\nconst html = typeof res === 'string' ? res : String(res.data || '');\nconst sd = $getWorkflowStaticData('global');\nif (!Array.isArray(sd.pageCards)) sd.pageCards = [];\nlet added = 0;\nif (html && !res.error) {\n  const cards = [...html.matchAll(/<a[^>]*class=\"[^\"]*contents[^\"]*\"[^>]*href=\"(\\/scholarship\\/[^\"]+)\"[^>]*>([\\s\\S]*?)<\\/a>/gi)];\n  for (const card of cards) {\n    const href = card[1];\n    const inner = card[2].replace(/<[^>]+>/g, '|').replace(/\\|+/g, '|').replace(/\\s+/g, ' ').trim();\n    const parts = inner.split('|').map(s => s.trim()).filter(Boolean);\n    const regionIdx = parts.findIndex(pp => /^scholarship region$/i.test(pp));\n    if (regionIdx < 0 || regionIdx + 1 >= parts.length) continue;\n    const title = parts[regionIdx - 1] || '';\n    const country = parts[regionIdx + 1] || '';\n    const category = parts[regionIdx + 2] || '';\n    const deadlinePart = parts.slice(regionIdx + 3).join(' ');\n    const dm = deadlinePart.match(/deadline:\\s*([0-9\\/\\-a-zA-Z ,]+?)(?:$|\\|)/i);\n    const deadlineText = dm ? dm[1].trim() : '';\n    if (!title) continue;\n    sd.pageCards.push({ title, href, country, category, deadlineText, page: pageMeta.page || 0 });\n    added++;\n  }\n  if (sd.activeRun) sd.activeRun.pagesFetched = (sd.activeRun.pagesFetched || 1) + 1;\n}\nreturn [{ json: { page: pageMeta.page || 0, cardsAdded: added, ok: Boolean(html && !res.error) } }];"
+      }
+    },
+    {
+      "name": "Throttle Page Fetch",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1648,
+        656
+      ],
+      "parameters": {
+        "amount": 1,
+        "unit": "seconds"
+      },
+      "webhookId": "a3182762-33d3-4926-976d-2eb4d008b96b"
+    },
+    {
+      "name": "Loop Listing Pages",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        976,
+        576
+      ],
+      "parameters": {
+        "batchSize": 1
+      }
+    },
+    {
+      "name": "On Orchestrator Call",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        848
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "runId",
+              "type": "string"
+            },
+            {
+              "name": "maxPages",
+              "type": "number"
+            },
+            {
+              "name": "maxDetailPerRun",
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Is Deadline Update?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1424,
+        192
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json._action }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "deadline_update"
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "name": "Update Deadline in OIS Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1648,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "IQltA3Y3aDA1AFgT",
+          "cachedResultName": "ois_scholarships"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "scholarshipKey",
+              "condition": "eq",
+              "keyValue": "={{ $json.scholarshipKey }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "deadlineIso": "={{ $json.deadlineIso }}"
+          },
+          "schema": [
+            {
+              "id": "deadlineIso",
+              "displayName": "deadlineIso",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Update Deadline in Sheet1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2032,
+        0
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1kcvjyGnvpDDgvnTSDPb8uyd_cW8vm5J1JH6fyxjiRqA",
+          "cachedResultName": "Ayodele Scholarship Tracker"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "Scholarship ID"
+          ],
+          "value": {
+            "Scholarship ID": "={{ $('Is Deadline Update?').item.json.scholarshipKey }}",
+            "Deadline": "={{ $('Is Deadline Update?').item.json.deadlineIso }}"
+          },
+          "schema": [
+            {
+              "id": "Scholarship ID",
+              "displayName": "Scholarship ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Deadline",
+              "displayName": "Deadline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "vBYGqwZZrVR1UbAV",
+          "name": "ayosmart129Sheets"
+        }
+      }
+    },
+    {
+      "name": "Summarize Discovery Run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        320
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const cfg = $('Init Discovery Config').first().json || {};\nconst sd = $getWorkflowStaticData('global');\nconst r = sd.activeRun || {};\nconst accepted = Number(r.accepted || 0);\nconst fastPathHits = Number(r.fastPathHits || 0);\nconst fastPathRate = accepted > 0 ? Math.round((fastPathHits / accepted) * 100) : 100;\nreturn [{\n  json: {\n    eventId: cfg.runId || ('disc_' + Date.now().toString(36)),\n    domain: 'scholarship',\n    workflowId: $workflow.id,\n    workflowName: $workflow.name,\n    executionId: String($execution.id || ''),\n    nodeName: 'Summarize Discovery Run',\n    severity: 'info',\n    message: 'Discovery complete: ' + accepted + ' accepted (' + fastPathRate + '% fast-path), ' + Number(r.rejected || 0) + ' auto-rejected, ' + Number(r.officialUrlsFound || 0) + ' direct official URLs.',\n    itemsProcessed: Number(r.detailProcessed || 0),\n    fastPathHits,\n    llmCalls: Number(r.llmCalls || 0),\n    detailsJson: JSON.stringify({\n      pagesFetched: Number(r.pagesFetched || 0),\n      cardsDiscovered: Number(r.cardsDiscovered || 0),\n      deadlineUpdates: Number(r.deadlineUpdates || 0),\n      accepted,\n      rejected: Number(r.rejected || 0),\n      fastPathRatePct: fastPathRate,\n      crawl4aiCalls: Number(r.crawl4aiCalls || 0),\n      llmCalls: Number(r.llmCalls || 0),\n      officialUrlsFound: Number(r.officialUrlsFound || 0),\n      completedAt: new Date().toISOString()\n    }),\n    accepted,\n    rejected: Number(r.rejected || 0),\n    officialUrlsFound: Number(r.officialUrlsFound || 0),\n    fastPathRatePct: fastPathRate\n  }\n}];"
+      },
+      "executeOnce": true
+    },
+    {
+      "name": "Log Discovery Telemetry",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2144,
+        320
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "UQZGM7MqiMYm9jou",
+          "cachedResultName": "ois_observability"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "eventId": "={{ $json.eventId }}",
+            "domain": "={{ $json.domain }}",
+            "workflowId": "={{ $json.workflowId }}",
+            "workflowName": "={{ $json.workflowName }}",
+            "executionId": "={{ $json.executionId }}",
+            "nodeName": "={{ $json.nodeName }}",
+            "severity": "={{ $json.severity }}",
+            "message": "={{ $json.message }}",
+            "itemsProcessed": "={{ $json.itemsProcessed }}",
+            "fastPathHits": "={{ $json.fastPathHits }}",
+            "llmCalls": "={{ $json.llmCalls }}",
+            "detailsJson": "={{ $json.detailsJson }}"
+          },
+          "schema": [
+            {
+              "id": "eventId",
+              "displayName": "eventId",
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "domain",
+              "displayName": "domain",
+              "type": "string"
+            },
+            {
+              "id": "workflowId",
+              "displayName": "workflowId",
+              "type": "string"
+            },
+            {
+              "id": "workflowName",
+              "displayName": "workflowName",
+              "type": "string"
+            },
+            {
+              "id": "executionId",
+              "displayName": "executionId",
+              "type": "string"
+            },
+            {
+              "id": "nodeName",
+              "displayName": "nodeName",
+              "type": "string"
+            },
+            {
+              "id": "severity",
+              "displayName": "severity",
+              "type": "string"
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "type": "string"
+            },
+            {
+              "id": "itemsProcessed",
+              "displayName": "itemsProcessed",
+              "type": "number"
+            },
+            {
+              "id": "fastPathHits",
+              "displayName": "fastPathHits",
+              "type": "number"
+            },
+            {
+              "id": "llmCalls",
+              "displayName": "llmCalls",
+              "type": "number"
+            },
+            {
+              "id": "detailsJson",
+              "displayName": "detailsJson",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Fetch Detail Page (Tier 1 HTTP)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2032,
+        384
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.sourceUrl }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "Accept",
+              "value": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1500,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Parse Detail & Official URL (Tier 1)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        384
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const cand = $('Loop New Candidates').item.json || {};\nconst cfg = $('Init Discovery Config').first().json || {};\nconst res = $input.first()?.json || {};\nconst rawHtml = (typeof res === 'string') ? res : String(res.data || '');\nconst fetchOk = Boolean(rawHtml && rawHtml.length > 500 && !res.error);\n\nfunction decodeEntities(s) {\n  return String(s || '')\n    .replace(/&amp;/gi, '&')\n    .replace(/&quot;/gi, '\"')\n    .replace(/&#x27;|&#39;|&apos;/gi, \"'\")\n    .replace(/&lt;/gi, '<')\n    .replace(/&gt;/gi, '>')\n    .replace(/&nbsp;/gi, ' ')\n    .replace(/\\u200b/g, '')\n    .replace(/\\s+/g, ' ')\n    .trim();\n}\n\nconst mainHtml = rawHtml\n  .replace(/<script[\\s\\S]*?<\\/script>/gi, ' ')\n  .replace(/<style[\\s\\S]*?<\\/style>/gi, ' ')\n  .replace(/<nav[\\s\\S]*?<\\/nav>/gi, ' ')\n  .replace(/<footer[\\s\\S]*?<\\/footer>/gi, ' ');\nconst plainText = decodeEntities(mainHtml.replace(/<[^>]+>/g, ' '));\n\n// Filter external URLs cleanly (strip flags, CDNs, fonts, placeholders, and pseudo-host degree abbreviations)\nconst NOISE_URL_RE = /(?:scholarsregion\\.com|scholarshipregion\\.com|devsregion\\.com|hatscripts\\.github\\.io|flagcdn\\.com|wikimedia\\.org|placehold\\.co|placeholder\\.com|fonts\\.googleapis\\.com|fonts\\.gstatic\\.com|schema\\.org|w3\\.org|whatsapp\\.com|x\\.com|twitter\\.com|facebook\\.com|linkedin\\.com|instagram\\.com|youtube\\.com|t\\.me|scholarsworld\\.ng|doubleclick\\.net|googlesyndication\\.com|googletagmanager\\.com|cloudflare\\.com)/i;\nconst ASSET_EXT_RE = /\\.(?:svg|png|jpg|jpeg|webp|gif|ico|css|js|woff2?|ttf|webmanifest)(?:$|\\?)/i;\nconst FAKE_HOST_RE = /^(?:m\\.sc|b\\.sc|b\\.a|m\\.a|m\\.eng|b\\.eng|ph\\.d|dr\\.|mr\\.|mrs\\.|ms\\.|e\\.g|i\\.e)$/i;\n\nfunction isValidPortalUrl(u) {\n  if (!/^https?:\\/\\/([a-z0-9-]+(?:\\.[a-z0-9-]+)+)(?:[\\/?#]|$)/i.test(u)) return false;\n  if (NOISE_URL_RE.test(u) || ASSET_EXT_RE.test(u) || /\\s|@/.test(u)) return false;\n  const hostMatch = u.match(/^https?:\\/\\/([^\\/?#]+)/i);\n  if (!hostMatch) return false;\n  const host = hostMatch[1].toLowerCase();\n  if (FAKE_HOST_RE.test(host)) return false;\n  const parts = host.split('.');\n  const tld = parts[parts.length - 1];\n  const sld = parts[parts.length - 2] || '';\n  if (tld.length < 2 || tld.length > 10 || !/^[a-z]+$/.test(tld)) return false;\n  if (sld.length < 2) return false;\n  if (/^https?:\\/\\/[A-Z]\\.[A-Z][a-z]/.test(u)) return false;\n  return true;\n}\n\nconst allHrefs = [...rawHtml.matchAll(/href\\s*=\\s*[\"']([^\"']+)[\"']/gi)].map(m => decodeEntities(m[1]));\nconst rscChunks = [];\nconst re = /self\\.__next_f\\.push\\(\\[\\d+,\\s*\"([\\s\\S]*?)\"\\]\\)/g;\nlet m;\nwhile ((m = re.exec(rawHtml)) !== null) {\n  try { rscChunks.push(JSON.parse('\"' + m[1] + '\"')); } catch (e) { rscChunks.push(m[1]); }\n}\nconst rscBlob = rscChunks.join('\\n');\nconst rscUrls = (rscBlob.match(/https?:\\/\\/[^\\s\"'<>\\\\)]+/gi) || []).map(u => decodeEntities(u.replace(/[.,;]+$/, '')));\n\nconst cleanExternalUrls = [...new Set([...allHrefs, ...rscUrls].filter(isValidPortalUrl))];\n\nfunction scorePortalUrl(u) {\n  let s = 0;\n  if (/\\.(?:edu|ac\\.[a-z]{2}|gov(?:\\.[a-z]{2})?|edu\\.[a-z]{2})(?:\\/|$)/i.test(u)) s += 5;\n  if (/apply|admission|scholar|fellowship|master|pgstudy|graduate|portal|study|enrol/i.test(u)) s += 3;\n  if (/budget|media\\/|pdf$|language-requirements/i.test(u)) s -= 2;\n  return s;\n}\ncleanExternalUrls.sort((a, b) => scorePortalUrl(b) - scorePortalUrl(a));\nconst officialUrl = cleanExternalUrls.length ? cleanExternalUrls[0] : '';\nconst officialUrlFound = Boolean(officialUrl);\nconst externalCandidates = cleanExternalUrls.slice(0, 10).map(u => ({ url: u, text: '' }));\n\nconst programme = decodeEntities(cand.listingTitle || '');\n\nconst summaryMatch = plainText.match(/Scholarship summary([\\s\\S]{0,900})/i);\nconst summaryBlock = summaryMatch ? summaryMatch[1] : plainText.slice(0, 1400);\n\nfunction grabSummaryField(label, nextLabels) {\n  const rx = new RegExp(label + '\\\\s+([\\\\s\\\\S]*?)(?=\\\\b(?:' + nextLabels.join('|') + ')\\\\b|$)', 'i');\n  const mm = summaryBlock.match(rx);\n  return mm ? mm[1].trim() : '';\n}\n\nconst rawCountry = grabSummaryField('Host Country', ['Category', 'Eligible Countries', 'Language Proficiency']) || String(cand.listingCountry || '');\nfunction normCountry(c) {\n  const s = decodeEntities(c).replace(/\\s*&\\s*\\d+\\s*Countr(?:y|ies)/i, ' +multi').trim();\n  if (/^united states of america$/i.test(s)) return 'USA';\n  if (/^united kingdom$/i.test(s)) return 'UK';\n  return s.slice(0, 50);\n}\nconst country = normCountry(rawCountry);\n\nconst rawCategory = grabSummaryField('Category', ['Eligible Countries', 'Language Proficiency', 'Award Type']) || String(cand.listingCategory || '');\nconst degreeLevel = rawCategory.replace(/\\s*,\\s*/g, ', ').replace(/^Postgraduate,\\s*/i, '').trim() || 'Masters';\n\nconst rawAwardType = grabSummaryField('Award Type', ['Award Amount', 'Deadline', 'Essay Required']);\nconst rawAwardAmount = grabSummaryField('Award Amount', ['Deadline', 'Essay Required', 'Get Scholarship']);\nlet fundingType = 'Not Specified';\nif (/fully\\s*funded|full\\s*scholarship/i.test(rawAwardType + ' ' + plainText.slice(0, 900))) fundingType = 'Full Scholarship';\nelse if (/partial/i.test(rawAwardType)) fundingType = 'Partial Scholarship';\nelse if (/tuition\\s*(?:fee\\s*)?waiver|full\\s*tuition/i.test(plainText.slice(0, 1400))) fundingType = 'Full Tuition';\nelse if (rawAwardType) fundingType = rawAwardType.slice(0, 50);\n\nconst MONTHS = { jan:'01',january:'01',feb:'02',february:'02',mar:'03',march:'03',apr:'04',april:'04',may:'05',jun:'06',june:'06',jul:'07',july:'07',aug:'08',august:'08',sep:'09',sept:'09',september:'09',oct:'10',october:'10',nov:'11',november:'11',dec:'12',december:'12' };\nfunction parseDateSafe(val) {\n  const s = String(val || '').replace(/(\\d+)(?:st|nd|rd|th)/gi, '$1').trim();\n  if (!s || /not specified|varies|rolling|ongoing/i.test(s)) return '';\n  let dm = s.match(/\\b(\\d{4})-(\\d{1,2})-(\\d{1,2})\\b/);\n  if (dm) return dm[1] + '-' + dm[2].padStart(2, '0') + '-' + dm[3].padStart(2, '0');\n  const mRe = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';\n  dm = s.match(new RegExp('\\\\b(' + mRe + ')\\\\s+(\\\\d{1,2}),?\\\\s+(\\\\d{4})\\\\b', 'i'));\n  if (dm && MONTHS[dm[1].toLowerCase()]) return dm[3] + '-' + MONTHS[dm[1].toLowerCase()] + '-' + dm[2].padStart(2, '0');\n  dm = s.match(new RegExp('\\\\b(\\\\d{1,2})\\\\s+(' + mRe + '),?\\\\s+(\\\\d{4})\\\\b', 'i'));\n  if (dm && MONTHS[dm[2].toLowerCase()]) return dm[3] + '-' + MONTHS[dm[2].toLowerCase()] + '-' + dm[1].padStart(2, '0');\n  return '';\n}\nconst rawDeadline = grabSummaryField('Deadline', ['Essay Required', 'Expires', 'Closing', 'Get Scholarship']);\nconst deadlineIso = cand.listingDeadlineIso || parseDateSafe(rawDeadline) || 'Not Specified';\n\nlet university = '';\nconst uniPatterns = [\n  /\\b(University of [A-Z][A-Za-z&'\\- ]{2,45}?)(?=\\s+(?:in|for|is|has|offers|are|Scholarship|Fellowship|Master|Graduate|Developing|Danish|Government|20\\d{2}|[,\\(\\|\\:]))/,\n  /\\b([A-Z][A-Za-z&'\\- ]{2,45}?\\s+(?:University|Institute of Technology|Institute of Science(?:\\s*&\\s*Technology)?|College London|School of Economics|School of Political Sciences))(?=\\s+(?:in|for|is|has|offers|are|Scholarship|Fellowship|Master|Graduate|20\\d{2}|[,\\(\\|\\:])|$)/,\n  /\\b(Imperial College London|Sciences Po|ETH Zurich|EPFL|TU Delft|KTH Royal Institute|Aalto University|Karolinska Institutet|King Fahd University[^,\\(]*|VISTEC|Erasmus Mundus Consortium)\\b/i\n];\nconst uniSearchText = programme + ' ' + plainText.slice(0, 1400);\nfor (const rx of uniPatterns) {\n  const um = uniSearchText.match(rx);\n  if (um && um[1]) {\n    const cleaned = um[1].replace(/^(?:The|At|20\\d{2})\\s+/i, '').trim();\n    if (cleaned.length >= 4 && cleaned.length <= 80 && !/scholarship region/i.test(cleaned)) {\n      university = cleaned;\n      break;\n    }\n  }\n}\nif (!university && /erasmus mundus/i.test(programme)) university = 'Erasmus Mundus Consortium';\nif (!university && /islamic development bank/i.test(programme)) university = 'Islamic Development Bank (IsDB)';\nif (!university && /commonwealth/i.test(programme)) university = 'Commonwealth Scholarship Commission / ACU';\nif (!university && /government of /i.test(programme)) {\n  const gm = programme.match(/Government of [A-Z][A-Za-z\\- ]{2,35}/);\n  if (gm) university = gm[0].trim();\n}\n\nconst benParts = [];\nif (rawAwardAmount && !/not specified/i.test(rawAwardAmount)) benParts.push(rawAwardAmount);\nconst benMatch = plainText.match(/Benefits\\s+([\\s\\S]{0,600}?)(?=Required Documents|Eligible Courses|How to Apply|Selection Criteria|$)/i);\nconst benText = benMatch ? benMatch[1] : plainText.slice(0, 1200);\nif (/full\\s*tuition|100%\\s*(?:of\\s*)?tuition|tuition\\s*(?:fee\\s*)?waiver/i.test(benText)) benParts.push('Full Tuition');\nif (/monthly\\s*(?:stipend|allowance)|living\\s*(?:stipend|allowance|expenses)/i.test(benText)) benParts.push('Living Stipend');\nif (/accommodation|housing|dormitory/i.test(benText)) benParts.push('Accommodation');\nif (/airfare|flight|travel\\s*(?:cost|allowance|grant|ticket)/i.test(benText)) benParts.push('Travel/Airfare');\nif (/health\\s*insurance|medical/i.test(benText)) benParts.push('Health Insurance');\nconst benefits = [...new Set(benParts)].join('; ').slice(0, 220);\n\nconst reqMatch = plainText.match(/Scholarship Requirements\\s+([\\s\\S]{0,450}?)(?=Benefits|Required Documents|Eligible Courses|How to Apply|$)/i);\nconst eligCountries = grabSummaryField('Eligible Countries', ['Language Proficiency', 'Award Type', 'Award Amount']);\nconst eligPrefix = eligCountries ? ('Eligible: ' + eligCountries + '. ') : '';\nconst eligibilityNotes = (eligPrefix + (reqMatch ? reqMatch[1].trim() : '')).slice(0, 240).trim();\n\nconst docMatch = plainText.match(/Required Documents\\s+([\\s\\S]{0,700}?)(?=Scholarship Requirements|Benefits|Eligible Courses|How to Apply|$)/i);\nconst docText = docMatch ? docMatch[1] : plainText.slice(0, 3500);\nconst docs = [];\nif (/\\b(?:cv|curriculum vitae|resume)\\b/i.test(docText)) docs.push('CV/Resume');\nif (/transcript/i.test(docText)) docs.push('Academic Transcripts');\nif (/recommend|reference\\s*letter/i.test(docText)) docs.push('Reference Letters');\nif (/statement of purpose|motivation letter|personal statement/i.test(docText)) docs.push('Statement of Purpose / Motivation Letter');\nif (/passport|identity|national id/i.test(docText)) docs.push('Passport / ID');\nif (/degree certificate|diploma|bachelor/i.test(docText)) docs.push('Degree Certificate');\nif (/ielts|toefl|english\\s*(?:language\\s*)?proficiency/i.test(docText)) docs.push('English Proficiency (IELTS/TOEFL)');\nif (/research proposal|study plan|concept paper/i.test(docText)) docs.push('Research Proposal / Study Plan');\nconst documentsRequired = docs.join('; ');\n\nconst scoreText = (programme + ' ' + plainText.slice(0, 3500)).toLowerCase();\nconst CORE_RE = /\\b(embedded systems?|microcontroller|firmware|electronics? engineering|electrical(?: and electronics?)? engineering|hardware engineering|robotics?|mechatronics?|biomedical engineering|power systems?|renewable energy|energy systems?|iot|internet of things|automation|control systems?|signal processing|computer engineering|artificial intelligence|machine learning|computer science|software engineering|aeronautic|aerospace)\\b/i;\nconst GEN_ENG_RE = /\\b(engineering|stem|science and technology|information technology|physics|applied sciences?|mathematics|data science|technology)\\b/i;\nconst ALL_FIELDS_RE = /\\b(all fields|all disciplines|any discipline|wide range of (?:study )?programs?|all (?:subject|academic) areas?|more than \\d+ master|diverse range of graduate)\\b/i;\nconst NARROW_NON_STEM_RE = /\\b(journalism|media studies|mass communication|communication studies|public relations|film studies|creative writing|fisheries|aquaculture|waterfowl|wetland|amphibian|plant ecology|fire ecology|soil[s ]+and global change|agricultural economics|game design|game studies|accounting,\\s*auditing|econometrics and management|social sciences? at sciences po|inclusive innovation|public policy|theology|literature|humanities only|nursing only|law only|social work|road safety)\\b/i;\n\nlet field = '';\nlet relevanceScore = 0.5;\nlet relevanceConfidence = 'low';\n\nif (NARROW_NON_STEM_RE.test(scoreText) && !CORE_RE.test(programme)) {\n  field = 'Non-STEM / Unrelated Discipline';\n  relevanceScore = 0.15;\n  relevanceConfidence = 'high';\n} else if (CORE_RE.test(scoreText)) {\n  const cm = scoreText.match(CORE_RE);\n  if (/embedded|electronics|electrical|hardware|iot|robotics|mechatronics/i.test(cm[0])) field = 'Embedded Systems / Electronics / Robotics';\n  else if (/biomedical/i.test(cm[0])) field = 'Biomedical Engineering';\n  else if (/energy|power/i.test(cm[0])) field = 'Energy & Power Systems';\n  else if (/aeronautic|aerospace/i.test(cm[0])) field = 'Aerospace / Aeronautical Engineering';\n  else field = 'AI / Computer Science / Engineering';\n  relevanceScore = 0.92;\n  relevanceConfidence = 'high';\n} else if (GEN_ENG_RE.test(scoreText)) {\n  field = 'Engineering / STEM';\n  relevanceScore = 0.8;\n  relevanceConfidence = 'high';\n} else if (ALL_FIELDS_RE.test(scoreText)) {\n  field = 'All Fields (Incl. Engineering & Tech)';\n  relevanceScore = 0.65;\n  relevanceConfidence = 'high';\n}\n\nreturn [{\n  json: {\n    ...cand,\n    programme,\n    university,\n    country,\n    field,\n    fundingType,\n    benefits,\n    degreeLevel,\n    deadlineIso,\n    eligibilityNotes,\n    documentsRequired,\n    officialUrl,\n    officialUrlFound,\n    relevanceScore,\n    relevanceConfidence,\n    extractionTier: 'tier1_rsc_dom',\n    fetchOk,\n    textLen: plainText.length,\n    excerptForLlm: plainText.slice(0, 3200),\n    needsCrawl4AI: !fetchOk || plainText.length < 200,\n    crawl4aiUrl: cfg.crawl4aiUrl,\n    externalCandidates\n  }\n}];"
+      }
+    },
+    {
+      "name": "Needs Tier 2 Crawl4AI?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2624,
+        384
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.needsCrawl4AI }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "name": "Fetch via Crawl4AI Local (Tier 2)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2896,
+        432
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.crawl4aiUrl }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ urls: [$json.sourceUrl], word_count_threshold: 10, exclude_external_links: false, remove_overlay_elements: true }) }}",
+        "options": {
+          "timeout": 45000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "bkSBEM4xFQf24Qec",
+          "name": "Crawl4AI Local"
+        }
+      }
+    },
+    {
+      "name": "Merge Crawl4AI & Official Links",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3120,
+        432
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const base = $('Parse Detail & Official URL (Tier 1)').item.json || {};\nconst resp = $input.first()?.json || {};\nconst sd = $getWorkflowStaticData('global');\nif (sd.activeRun) sd.activeRun.crawl4aiCalls = (sd.activeRun.crawl4aiCalls || 0) + 1;\n\nconst r = Array.isArray(resp.results) ? resp.results[0] : (resp.result || resp);\nconst mdRaw = typeof r?.markdown === 'string' ? r.markdown : String(r?.markdown?.raw_markdown || '');\nconst crawlOk = Boolean(r?.success) && mdRaw.length > 200;\n\nconst NOISE_URL_RE = /(?:scholarsregion\\.com|devsregion\\.com|hatscripts\\.github\\.io|flagcdn\\.com|wikimedia\\.org|fonts\\.googleapis\\.com|fonts\\.gstatic\\.com|schema\\.org|w3\\.org|whatsapp\\.com|x\\.com|twitter\\.com|facebook\\.com|linkedin\\.com|instagram\\.com|youtube\\.com|t\\.me|scholarsworld\\.ng|doubleclick\\.net|googlesyndication\\.com|googletagmanager\\.com|cloudflare\\.com)/i;\nconst ASSET_EXT_RE = /\\.(?:svg|png|jpg|jpeg|webp|gif|ico|css|js|woff2?|ttf|webmanifest)(?:$|\\?)/i;\n\nconst extCandidates = (r?.links?.external || [])\n  .map(l => ({ url: String(l.href || l.url || '').trim(), text: String(l.text || '').trim() }))\n  .filter(c => c.url && /^https?:\\/\\/[a-z0-9.-]+\\.[a-z]{2,}/i.test(c.url) && !NOISE_URL_RE.test(c.url) && !ASSET_EXT_RE.test(c.url));\n\nconst mergedCandidates = [...new Map([...(base.externalCandidates || []), ...extCandidates].map(c => [c.url, c])).values()].slice(0, 15);\nfunction scorePortalUrl(c) {\n  let s = 0;\n  const u = c.url || '';\n  const t = (c.text || '').toLowerCase();\n  if (/\\.(?:edu|ac\\.[a-z]{2}|gov(?:\\.[a-z]{2})?|edu\\.[a-z]{2})(?:\\/|$)/i.test(u)) s += 5;\n  if (/apply|admission|scholar|fellowship|master|pgstudy|graduate|portal|study|enrol/i.test(u)) s += 3;\n  if (/apply|official|portal|website|scholarship/i.test(t)) s += 4;\n  if (/budget|media\\/|pdf$|language-requirements/i.test(u)) s -= 2;\n  return s;\n}\nmergedCandidates.sort((a, b) => scorePortalUrl(b) - scorePortalUrl(a));\n\nconst officialUrl = base.officialUrl || (mergedCandidates[0]?.url || '');\nconst officialUrlFound = Boolean(officialUrl);\n\nreturn [{\n  json: {\n    ...base,\n    officialUrl,\n    officialUrlFound,\n    extractionTier: crawlOk ? 'tier2_crawl4ai' : base.extractionTier,\n    fetchOk: crawlOk || base.fetchOk,\n    textLen: Math.max(mdRaw.length, base.textLen || 0),\n    excerptForLlm: (mdRaw.length > (base.excerptForLlm || '').length ? mdRaw.slice(0, 3200) : base.excerptForLlm),\n    externalCandidates: mergedCandidates\n  }\n}];"
+      }
+    },
+    {
+      "name": "Evaluate Gates & Fast-Path",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3376,
+        384
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const item = $input.first()?.json || {};\nconst cfg = $('Init Discovery Config').first().json || {};\nconst todayMs = Date.parse(cfg.todayIso + 'T00:00:00Z');\nconst checkText = [item.programme, item.eligibilityNotes, item.excerptForLlm].filter(Boolean).join(' ');\n\nlet decision = 'accept_fast_path';\nlet autoFilterReason = 'fast_path_passed';\n\nif (!item.fetchOk || (item.textLen || 0) < 200) {\n  decision = 'reject';\n  autoFilterReason = 'unreachable_or_empty';\n}\n\nif (decision !== 'reject' && /^\\d{4}-\\d{2}-\\d{2}$/.test(String(item.deadlineIso || ''))) {\n  if (Date.parse(item.deadlineIso + 'T00:00:00Z') < todayMs) {\n    decision = 'reject';\n    autoFilterReason = 'expired_deadline';\n  }\n}\n\nif (decision !== 'reject') {\n  const deg = String(item.degreeLevel || '');\n  const title = String(item.programme || '');\n  const hasMasters = /masters?|master['’]s|msc|mba|mphil|mres|llm|mph|med|meng|postgraduate/i.test(deg + ' ' + title + ' ' + String(item.excerptForLlm || '').slice(0, 700));\n  const ugOnly = /undergraduate|bachelor|high school|secondary/i.test(title) && !hasMasters;\n  const phdOnly = /\\b(?:phd|doctoral|doctorate|postdoc)\\b/i.test(title) && !hasMasters;\n  if (!hasMasters || ugOnly || phdOnly) {\n    decision = 'reject';\n    autoFilterReason = 'not_masters';\n  }\n}\n\nif (decision !== 'reject') {\n  const EXCL_PATTERNS = [\n    /\\b(?:south african?|kenyan?|ghanaian?|ugandan?|tanzanian?|zimbabwean?|ethiopian?|indian?|pakistani?|bangladeshi?|filipino?|indonesian?|malaysian?|egyptian?|moroccan?)\\s+(?:citizens?|nationals?|residents?|students?)\\s+only\\b/i,\n    /\\b(?:open|available|restricted|limited)\\s+only\\s+to\\s+(?:south africans?|kenyans?|ghanaians?|us citizens?|u\\.s\\. citizens?|american citizens?|canadian citizens?|uk\\s+(?:home|domestic)\\s+students?|eu\\/eea\\s+citizens?|australian\\s+citizens?|domestic\\s+students?)\\b/i,\n    /\\bmust\\s+be\\s+a\\s+(?:u\\.s\\.|us|united states|canadian|uk|british|australian|south african|kenyan|ghanaian|eu\\/eea|indian)\\s+(?:citizen|national|permanent\\s+resident)\\b/i,\n    /\\bdomestic\\s+(?:students?|applicants?)\\s+only\\b/i,\n    /\\bhome\\s+fee\\s+status\\s+only\\b/i\n  ];\n  const excluded = EXCL_PATTERNS.some(re => re.test(checkText));\n  const includesNigeria = /\\b(?:nigeria|nigerian|all\\s+countries|all\\s+nationalities|any\\s+nationality|international\\s+students|developing\\s+countries|sub-saharan\\s+africa|commonwealth|african\\s+(?:countries|nationals|students))\\b/i.test(checkText);\n  if (excluded && !includesNigeria) {\n    decision = 'reject';\n    autoFilterReason = 'country_restricted_non_nigeria';\n  }\n}\n\nif (decision !== 'reject' && item.relevanceConfidence === 'high' && Number(item.relevanceScore || 0) < cfg.minRelevance) {\n  decision = 'reject';\n  autoFilterReason = 'low_career_relevance_' + item.relevanceScore;\n}\n\nif (decision !== 'reject') {\n  const missingCore = [\n    !item.university,\n    !item.country,\n    !item.field,\n    !item.fundingType,\n    !item.benefits,\n    !item.eligibilityNotes\n  ].filter(Boolean).length;\n  const needsUrlPick = !item.officialUrlFound && Array.isArray(item.externalCandidates) && item.externalCandidates.length > 0;\n  const needsLlm = !item.university || !item.country || !item.field || missingCore >= 2 || item.relevanceConfidence !== 'high' || needsUrlPick;\n  if (needsLlm) {\n    decision = 'needs_llm';\n    autoFilterReason = 'routed_to_gemini_free';\n  }\n}\n\nconst hashSeed = [item.scholarshipKey, item.deadlineIso, item.officialUrl, item.university, item.fundingType].join('|');\nlet h = 2166136261;\nfor (let i = 0; i < hashSeed.length; i++) {\n  h ^= hashSeed.charCodeAt(i);\n  h = Math.imul(h, 16777619);\n}\nconst contentHash = 'fnv_' + (h >>> 0).toString(16);\n\nconst finalOfficialUrl = item.officialUrl || item.sourceUrl;\nconst finalNotes = item.officialUrlFound ? '' : 'No direct external portal URL listed on source page; check Source URL.';\nconst hyperlinkFormula = finalOfficialUrl ? '=HYPERLINK(\"' + finalOfficialUrl.replace(/\"/g, '\"\"') + '\", \"Apply\")' : '';\n\nconst llmInput = JSON.stringify({\n  already_extracted: {\n    programme: item.programme,\n    university: item.university,\n    country: item.country,\n    field: item.field,\n    fundingType: item.fundingType,\n    benefits: item.benefits,\n    degreeLevel: item.degreeLevel,\n    deadlineIso: item.deadlineIso,\n    eligibilityNotes: item.eligibilityNotes,\n    documentsRequired: item.documentsRequired\n  },\n  external_link_candidates: (item.externalCandidates || []).slice(0, 6),\n  page_excerpt: String(item.excerptForLlm || '').slice(0, 3200)\n});\n\nreturn [{\n  json: {\n    ...item,\n    decision,\n    autoFilterReason,\n    usedLlm: decision === 'needs_llm',\n    contentHash,\n    finalOfficialUrl,\n    hyperlinkFormula,\n    notes: finalNotes,\n    llmInput\n  }\n}];"
+      }
+    },
+    {
+      "name": "Loop New Candidates",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1648,
+        368
+      ],
+      "parameters": {
+        "batchSize": 1
+      }
+    },
+    {
+      "name": "Route by Gate Decision",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        3600,
+        368
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "reject",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.decision }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "reject"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "fast_path",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.decision }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "accept_fast_path"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "needs_llm",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.decision }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "needs_llm"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "none"
+        }
+      }
+    },
+    {
+      "name": "Track Rejected Metric",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4624,
+        464
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const item = $input.first()?.json || {};\nconst sd = $getWorkflowStaticData('global');\nif (sd.activeRun) {\n  sd.activeRun.detailProcessed = (sd.activeRun.detailProcessed || 0) + 1;\n  sd.activeRun.rejected = (sd.activeRun.rejected || 0) + 1;\n}\nreturn [{ json: item }];"
+      }
+    },
+    {
+      "name": "Cache Rejected in OIS Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        4848,
+        464
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "IQltA3Y3aDA1AFgT",
+          "cachedResultName": "ois_scholarships"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "scholarshipKey",
+              "condition": "eq",
+              "keyValue": "={{ $json.scholarshipKey }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "scholarshipKey": "={{ $json.scholarshipKey }}",
+            "sourceUrl": "={{ $json.sourceUrl }}",
+            "officialUrl": "={{ $json.officialUrl || \"\" }}",
+            "programme": "={{ $json.programme || $json.listingTitle || \"\" }}",
+            "university": "={{ $json.university || \"\" }}",
+            "country": "={{ $json.country || \"\" }}",
+            "field": "={{ $json.field || \"\" }}",
+            "fundingType": "={{ $json.fundingType || \"\" }}",
+            "benefits": "={{ $json.benefits || \"\" }}",
+            "degreeLevel": "={{ $json.degreeLevel || \"\" }}",
+            "eligibilityNotes": "={{ $json.eligibilityNotes || \"\" }}",
+            "documentsRequired": "={{ $json.documentsRequired || \"\" }}",
+            "deadlineIso": "={{ $json.deadlineIso || \"\" }}",
+            "relevanceScore": "={{ Number($json.relevanceScore || 0) }}",
+            "status": "Rejected_Auto",
+            "autoFilterReason": "={{ $json.autoFilterReason || \"rejected\" }}",
+            "extractionTier": "={{ $json.extractionTier || \"tier1_rsc_dom\" }}",
+            "contentHash": "={{ $json.contentHash || \"\" }}",
+            "calendarEventId": "",
+            "calendarSyncHash": "",
+            "lastReminderDate": "",
+            "lastReminderTier": "",
+            "sheetSynced": false,
+            "notes": ""
+          },
+          "schema": [
+            {
+              "id": "scholarshipKey",
+              "displayName": "scholarshipKey",
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sourceUrl",
+              "displayName": "sourceUrl",
+              "type": "string"
+            },
+            {
+              "id": "officialUrl",
+              "displayName": "officialUrl",
+              "type": "string"
+            },
+            {
+              "id": "programme",
+              "displayName": "programme",
+              "type": "string"
+            },
+            {
+              "id": "university",
+              "displayName": "university",
+              "type": "string"
+            },
+            {
+              "id": "country",
+              "displayName": "country",
+              "type": "string"
+            },
+            {
+              "id": "field",
+              "displayName": "field",
+              "type": "string"
+            },
+            {
+              "id": "fundingType",
+              "displayName": "fundingType",
+              "type": "string"
+            },
+            {
+              "id": "benefits",
+              "displayName": "benefits",
+              "type": "string"
+            },
+            {
+              "id": "degreeLevel",
+              "displayName": "degreeLevel",
+              "type": "string"
+            },
+            {
+              "id": "eligibilityNotes",
+              "displayName": "eligibilityNotes",
+              "type": "string"
+            },
+            {
+              "id": "documentsRequired",
+              "displayName": "documentsRequired",
+              "type": "string"
+            },
+            {
+              "id": "deadlineIso",
+              "displayName": "deadlineIso",
+              "type": "string"
+            },
+            {
+              "id": "relevanceScore",
+              "displayName": "relevanceScore",
+              "type": "number"
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "type": "string"
+            },
+            {
+              "id": "autoFilterReason",
+              "displayName": "autoFilterReason",
+              "type": "string"
+            },
+            {
+              "id": "extractionTier",
+              "displayName": "extractionTier",
+              "type": "string"
+            },
+            {
+              "id": "contentHash",
+              "displayName": "contentHash",
+              "type": "string"
+            },
+            {
+              "id": "calendarEventId",
+              "displayName": "calendarEventId",
+              "type": "string"
+            },
+            {
+              "id": "calendarSyncHash",
+              "displayName": "calendarSyncHash",
+              "type": "string"
+            },
+            {
+              "id": "lastReminderDate",
+              "displayName": "lastReminderDate",
+              "type": "string"
+            },
+            {
+              "id": "lastReminderTier",
+              "displayName": "lastReminderTier",
+              "type": "string"
+            },
+            {
+              "id": "sheetSynced",
+              "displayName": "sheetSynced",
+              "type": "boolean"
+            },
+            {
+              "id": "notes",
+              "displayName": "notes",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Throttle Detail Loop",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        5104,
+        432
+      ],
+      "parameters": {
+        "amount": 1,
+        "unit": "seconds"
+      },
+      "webhookId": "861224dd-bbce-4866-9818-5846b7f9213d"
+    },
+    {
+      "name": "Prepare Accepted Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4624,
+        656
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const item = $input.first()?.json || {};\nconst sd = $getWorkflowStaticData('global');\nif (sd.activeRun) {\n  sd.activeRun.detailProcessed = (sd.activeRun.detailProcessed || 0) + 1;\n  sd.activeRun.accepted = (sd.activeRun.accepted || 0) + 1;\n  if (!item.usedLlm) {\n    sd.activeRun.fastPathHits = (sd.activeRun.fastPathHits || 0) + 1;\n  }\n  if (item.officialUrlFound) {\n    sd.activeRun.officialUrlsFound = (sd.activeRun.officialUrlsFound || 0) + 1;\n  }\n}\nreturn [{ json: item }];"
+      }
+    },
+    {
+      "name": "Upsert Accepted to OIS Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        4848,
+        656
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "IQltA3Y3aDA1AFgT",
+          "cachedResultName": "ois_scholarships"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "scholarshipKey",
+              "condition": "eq",
+              "keyValue": "={{ $json.scholarshipKey }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "scholarshipKey": "={{ $json.scholarshipKey }}",
+            "sourceUrl": "={{ $json.sourceUrl }}",
+            "officialUrl": "={{ $json.finalOfficialUrl }}",
+            "programme": "={{ $json.programme }}",
+            "university": "={{ $json.university }}",
+            "country": "={{ $json.country }}",
+            "field": "={{ $json.field }}",
+            "fundingType": "={{ $json.fundingType }}",
+            "benefits": "={{ $json.benefits }}",
+            "degreeLevel": "={{ $json.degreeLevel }}",
+            "eligibilityNotes": "={{ $json.eligibilityNotes }}",
+            "documentsRequired": "={{ $json.documentsRequired }}",
+            "deadlineIso": "={{ $json.deadlineIso }}",
+            "relevanceScore": "={{ Number($json.relevanceScore || 0.5) }}",
+            "status": "Not Started",
+            "autoFilterReason": "={{ $json.autoFilterReason }}",
+            "extractionTier": "={{ $json.extractionTier }}",
+            "contentHash": "={{ $json.contentHash }}",
+            "calendarEventId": "",
+            "calendarSyncHash": "",
+            "lastReminderDate": "",
+            "lastReminderTier": "",
+            "sheetSynced": true,
+            "notes": "={{ $json.notes || \"\" }}"
+          },
+          "schema": [
+            {
+              "id": "scholarshipKey",
+              "displayName": "scholarshipKey",
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sourceUrl",
+              "displayName": "sourceUrl",
+              "type": "string"
+            },
+            {
+              "id": "officialUrl",
+              "displayName": "officialUrl",
+              "type": "string"
+            },
+            {
+              "id": "programme",
+              "displayName": "programme",
+              "type": "string"
+            },
+            {
+              "id": "university",
+              "displayName": "university",
+              "type": "string"
+            },
+            {
+              "id": "country",
+              "displayName": "country",
+              "type": "string"
+            },
+            {
+              "id": "field",
+              "displayName": "field",
+              "type": "string"
+            },
+            {
+              "id": "fundingType",
+              "displayName": "fundingType",
+              "type": "string"
+            },
+            {
+              "id": "benefits",
+              "displayName": "benefits",
+              "type": "string"
+            },
+            {
+              "id": "degreeLevel",
+              "displayName": "degreeLevel",
+              "type": "string"
+            },
+            {
+              "id": "eligibilityNotes",
+              "displayName": "eligibilityNotes",
+              "type": "string"
+            },
+            {
+              "id": "documentsRequired",
+              "displayName": "documentsRequired",
+              "type": "string"
+            },
+            {
+              "id": "deadlineIso",
+              "displayName": "deadlineIso",
+              "type": "string"
+            },
+            {
+              "id": "relevanceScore",
+              "displayName": "relevanceScore",
+              "type": "number"
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "type": "string"
+            },
+            {
+              "id": "autoFilterReason",
+              "displayName": "autoFilterReason",
+              "type": "string"
+            },
+            {
+              "id": "extractionTier",
+              "displayName": "extractionTier",
+              "type": "string"
+            },
+            {
+              "id": "contentHash",
+              "displayName": "contentHash",
+              "type": "string"
+            },
+            {
+              "id": "calendarEventId",
+              "displayName": "calendarEventId",
+              "type": "string"
+            },
+            {
+              "id": "calendarSyncHash",
+              "displayName": "calendarSyncHash",
+              "type": "string"
+            },
+            {
+              "id": "lastReminderDate",
+              "displayName": "lastReminderDate",
+              "type": "string"
+            },
+            {
+              "id": "lastReminderTier",
+              "displayName": "lastReminderTier",
+              "type": "string"
+            },
+            {
+              "id": "sheetSynced",
+              "displayName": "sheetSynced",
+              "type": "boolean"
+            },
+            {
+              "id": "notes",
+              "displayName": "notes",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Upsert Row to Sheet1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        5072,
+        656
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1kcvjyGnvpDDgvnTSDPb8uyd_cW8vm5J1JH6fyxjiRqA",
+          "cachedResultName": "Ayodele Scholarship Tracker"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "Scholarship ID"
+          ],
+          "value": {
+            "Scholarship ID": "={{ $('Prepare Accepted Payload').item.json.scholarshipKey }}",
+            "Programme": "={{ $('Prepare Accepted Payload').item.json.programme }}",
+            "University": "={{ $('Prepare Accepted Payload').item.json.university }}",
+            "Country": "={{ $('Prepare Accepted Payload').item.json.country }}",
+            "Field": "={{ $('Prepare Accepted Payload').item.json.field }}",
+            "Funding Type": "={{ $('Prepare Accepted Payload').item.json.fundingType }}",
+            "Benefits": "={{ $('Prepare Accepted Payload').item.json.benefits }}",
+            "Degree Level": "={{ $('Prepare Accepted Payload').item.json.degreeLevel }}",
+            "Eligibility Notes": "={{ $('Prepare Accepted Payload').item.json.eligibilityNotes }}",
+            "Documents Required": "={{ $('Prepare Accepted Payload').item.json.documentsRequired }}",
+            "Deadline": "={{ $('Prepare Accepted Payload').item.json.deadlineIso }}",
+            "Status": "Not Started",
+            "Referees Contacted": "No",
+            "Link": "={{ $('Prepare Accepted Payload').item.json.hyperlinkFormula }}",
+            "Link URL": "={{ $('Prepare Accepted Payload').item.json.finalOfficialUrl }}",
+            "Relevance": "={{ $('Prepare Accepted Payload').item.json.relevanceScore }}",
+            "Notes": "={{ $('Prepare Accepted Payload').item.json.notes }}",
+            "Source URL": "={{ $('Prepare Accepted Payload').item.json.sourceUrl }}"
+          },
+          "schema": [
+            {
+              "id": "Scholarship ID",
+              "displayName": "Scholarship ID",
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Programme",
+              "displayName": "Programme",
+              "type": "string"
+            },
+            {
+              "id": "University",
+              "displayName": "University",
+              "type": "string"
+            },
+            {
+              "id": "Country",
+              "displayName": "Country",
+              "type": "string"
+            },
+            {
+              "id": "Field",
+              "displayName": "Field",
+              "type": "string"
+            },
+            {
+              "id": "Funding Type",
+              "displayName": "Funding Type",
+              "type": "string"
+            },
+            {
+              "id": "Benefits",
+              "displayName": "Benefits",
+              "type": "string"
+            },
+            {
+              "id": "Degree Level",
+              "displayName": "Degree Level",
+              "type": "string"
+            },
+            {
+              "id": "Eligibility Notes",
+              "displayName": "Eligibility Notes",
+              "type": "string"
+            },
+            {
+              "id": "Documents Required",
+              "displayName": "Documents Required",
+              "type": "string"
+            },
+            {
+              "id": "Deadline",
+              "displayName": "Deadline",
+              "type": "string"
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "type": "string"
+            },
+            {
+              "id": "Referees Contacted",
+              "displayName": "Referees Contacted",
+              "type": "string"
+            },
+            {
+              "id": "Link",
+              "displayName": "Link",
+              "type": "string"
+            },
+            {
+              "id": "Link URL",
+              "displayName": "Link URL",
+              "type": "string"
+            },
+            {
+              "id": "Relevance",
+              "displayName": "Relevance",
+              "type": "number"
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "type": "string"
+            },
+            {
+              "id": "Source URL",
+              "displayName": "Source URL",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "vBYGqwZZrVR1UbAV",
+          "name": "ayosmart129Sheets"
+        }
+      }
+    },
+    {
+      "name": "Enrich Ambiguous (Tier 3 Gemini Free)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        3872,
+        672
+      ],
+      "parameters": {
+        "promptType": "define",
+        "hasOutputParser": true,
+        "text": "={{ $json.llmInput }}",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "You are a strict scholarship extraction and eligibility auditor for Smart Ayodele (Nigerian engineering applicant targeting Masters in Embedded Systems, Electronics/Hardware, Biomedical Engineering, Energy/Power Systems, Robotics/Automation, AI/Computer Science, or Engineering broadly).\\n\\nRULES:\\n- Use ONLY facts explicitly in the input. Never invent data or URLs.\\n- university: real institution/consortium name (never \"a recognized university\" or programme title).\\n- country: host country (short clean name, e.g. UK, USA, Germany, Switzerland, New Zealand).\\n- field: concise eligible disciplines (max 70 chars). If open to all fields, write \"All Fields (Incl. Engineering & Tech)\".\\n- fundingType: short label (Full Scholarship, Partial Scholarship, Tuition Waiver, or explicit grant amount).\\n- benefits: concrete covered items separated by \"; \" (never repeat Funding Type).\\n- eligibilityNotes: 1-2 crisp sentences covering nationality + key academic requirements (max 220 chars).\\n- documentsRequired: semicolon-separated list of explicitly required documents.\\n- deadlineIso: strict YYYY-MM-DD if an exact date exists, else \"Not Specified\" or \"Rolling\".\\n- officialUrl: pick the SINGLE best official university/funder application portal URL strictly from external_link_candidates (copy verbatim, or empty string if none is official). NEVER invent a URL.\\n- isMastersEligible: true ONLY if Masters applicants can apply.\\n- isNigeriaEligible: false if restricted to citizens/residents of countries excluding Nigeria.\\n- relevanceScore: 0.00 to 1.00 (0.90-1.00 embedded/biomed/energy/electrical/hardware/robotics/AI/CS; 0.75-0.85 general engineering/STEM; 0.60 open to all fields; 0.10-0.30 non-STEM narrow fields like law, literature, theology, agriculture-only, nursing-only)."
+            }
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Gemini Flash-Lite (Free Tier)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        3952,
+        1104
+      ],
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite-preview",
+        "options": {
+          "maxOutputTokens": 1024,
+          "temperature": 0.1
+        }
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "scYwJydxC131A3Xj",
+          "name": "GeminiFreeTier"
+        }
+      }
+    },
+    {
+      "name": "Scholarship Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        3952,
+        896
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "autoFix": true,
+        "inputSchema": "{\"type\":\"object\",\"properties\":{\"university\":{\"type\":\"string\"},\"country\":{\"type\":\"string\"},\"field\":{\"type\":\"string\"},\"fundingType\":{\"type\":\"string\"},\"benefits\":{\"type\":\"string\"},\"degreeLevel\":{\"type\":\"string\"},\"eligibilityNotes\":{\"type\":\"string\"},\"documentsRequired\":{\"type\":\"string\"},\"deadlineIso\":{\"type\":\"string\"},\"officialUrl\":{\"type\":\"string\"},\"isMastersEligible\":{\"type\":\"boolean\"},\"isNigeriaEligible\":{\"type\":\"boolean\"},\"relevanceScore\":{\"type\":\"number\"}},\"required\":[\"university\",\"country\",\"field\",\"fundingType\",\"isMastersEligible\",\"isNigeriaEligible\",\"relevanceScore\"]}"
+      }
+    },
+    {
+      "name": "Validate & Merge Tier 3 Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4320,
+        672
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const base = $('Evaluate Gates & Fast-Path').item.json || {};\nconst cfg = $('Init Discovery Config').first().json || {};\nconst raw = $input.first()?.json || {};\nconst sd = $getWorkflowStaticData('global');\nif (sd.activeRun) sd.activeRun.llmCalls = (sd.activeRun.llmCalls || 0) + 1;\n\nconst out = (!raw.error && raw.output && typeof raw.output === 'object') ? raw.output : {};\nconst allowedUrls = new Set((base.externalCandidates || []).map(c => c.url));\nconst pickedUrl = (out.officialUrl && allowedUrls.has(String(out.officialUrl).trim())) ? String(out.officialUrl).trim() : base.officialUrl;\n\nconst programme = String(out.programme || base.programme || base.listingTitle || '').trim().slice(0, 140);\nconst university = String(out.university || base.university || '').trim().slice(0, 90);\nconst country = String(out.country || base.country || base.listingCountry || '').trim().slice(0, 50);\nconst field = String(out.field || base.field || '').trim().slice(0, 80);\nconst fundingType = String(out.fundingType || base.fundingType || 'Not Specified').trim().slice(0, 50);\nconst benefits = String(out.benefits || base.benefits || '').trim().slice(0, 220);\nconst degreeLevel = String(out.degreeLevel || base.degreeLevel || 'Masters').trim().slice(0, 60);\nconst eligibilityNotes = String(out.eligibilityNotes || base.eligibilityNotes || '').trim().slice(0, 250);\nconst documentsRequired = String(out.documentsRequired || base.documentsRequired || '').trim().slice(0, 220);\nlet deadlineIso = String(out.deadlineIso || base.deadlineIso || base.listingDeadlineIso || 'Not Specified').trim();\nif (!/^\\d{4}-\\d{2}-\\d{2}$/.test(deadlineIso) && !/^(Not Specified|Rolling)$/i.test(deadlineIso)) {\n  deadlineIso = base.deadlineIso || base.listingDeadlineIso || 'Not Specified';\n}\n\nconst scoreNum = Number(out.relevanceScore);\nconst relevanceScore = Number.isFinite(scoreNum)\n  ? Math.max(0, Math.min(1, Math.round(scoreNum * 100) / 100))\n  : Number(base.relevanceScore || 0.5);\n\nlet passed = true;\nlet autoFilterReason = raw.error ? 'llm_error_tier1_fallback' : 'llm_enriched_passed';\nconst todayMs = Date.parse(cfg.todayIso + 'T00:00:00Z');\nif (!programme || (!university && !country)) { passed = false; autoFilterReason = 'incomplete_after_llm_err'; }\nelse if (out.isMastersEligible === false) { passed = false; autoFilterReason = 'llm_not_masters'; }\nelse if (out.isNigeriaEligible === false) { passed = false; autoFilterReason = 'llm_country_restricted'; }\nelse if (/^\\d{4}-\\d{2}-\\d{2}$/.test(deadlineIso) && Date.parse(deadlineIso + 'T00:00:00Z') < todayMs) { passed = false; autoFilterReason = 'llm_expired'; }\nelse if (relevanceScore < cfg.minRelevance) { passed = false; autoFilterReason = 'llm_low_relevance_' + relevanceScore; }\n\nconst finalOfficialUrl = pickedUrl || base.sourceUrl;\nconst officialUrlFound = Boolean(pickedUrl);\nconst hyperlinkFormula = finalOfficialUrl ? '=HYPERLINK(\"' + finalOfficialUrl.replace(/\"/g, '\"\"') + '\", \"Apply\")' : '';\nconst notes = [\n  officialUrlFound ? '' : 'No direct external portal URL listed on source page; check Source URL.',\n  raw.error ? 'Tier 3 Gemini 503 fallback used Tier 1 data.' : ''\n].filter(Boolean).join(' ');\n\nreturn [{\n  json: {\n    ...base,\n    programme,\n    university,\n    country,\n    field,\n    fundingType,\n    benefits,\n    degreeLevel,\n    eligibilityNotes,\n    documentsRequired,\n    deadlineIso,\n    relevanceScore,\n    officialUrl: pickedUrl || '',\n    officialUrlFound,\n    finalOfficialUrl,\n    hyperlinkFormula,\n    notes,\n    extractionTier: raw.error ? 'tier3_gemini_free_err' : 'tier3_gemini_free',\n    usedLlm: true,\n    llmErrored: Boolean(raw.error),\n    autoFilterReason,\n    _llmPassed: passed\n  }\n}];"
+      }
+    },
+    {
+      "name": "LLM Passed Gates?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4352,
+        560
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json._llmPassed }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "name": "Sticky Note 47b504a8",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        768
+      ],
+      "parameters": {
+        "content": "## OIS Scholarships - 1. Discovery & Enrichment\nTier 0: HTTP listing (reuses Page 1) + stopword-stripped Jaccard dedup ($0).\nTier 1: Direct HTTP detail + Next.js RSC/DOM parser + Official External Portal URL extractor ($0).\nTier 2: Local Crawl4AI VPS fallback ONLY when HTTP fails or official Apply link is JS-rendered ($0).\nTier 3: Gemini 3.1 Flash-Lite Free Tier ONLY when core fields or career fit are incomplete ($0).\nRejected items cached in ois_scholarships; only clean, open, eligible, relevant Masters opportunities sync to Sheet1.",
+        "color": 4,
+        "width": 608,
+        "height": 224
+      }
+    }
+  ],
+  "connections": {
+    "Manual Discovery Run": {
+      "main": [
+        [
+          {
+            "node": "Init Discovery Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Init Discovery Config": {
+      "main": [
+        [
+          {
+            "node": "Load Known Scholarships",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Known Scholarships": {
+      "main": [
+        [
+          {
+            "node": "Fetch Listing Page 1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Listing Page 1": {
+      "main": [
+        [
+          {
+            "node": "Parse Page 1 & Plan Pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Page 1 & Plan Pages": {
+      "main": [
+        [
+          {
+            "node": "More Listing Pages?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "More Listing Pages?": {
+      "main": [
+        [
+          {
+            "node": "Loop Listing Pages",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pre-Filter & Stopword Dedup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pre-Filter & Stopword Dedup": {
+      "main": [
+        [
+          {
+            "node": "Is Deadline Update?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Listing Page N": {
+      "main": [
+        [
+          {
+            "node": "Collect Page N Cards",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Page N Cards": {
+      "main": [
+        [
+          {
+            "node": "Throttle Page Fetch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Throttle Page Fetch": {
+      "main": [
+        [
+          {
+            "node": "Loop Listing Pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Listing Pages": {
+      "main": [
+        [
+          {
+            "node": "Pre-Filter & Stopword Dedup",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Listing Page N",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On Orchestrator Call": {
+      "main": [
+        [
+          {
+            "node": "Init Discovery Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Deadline Update?": {
+      "main": [
+        [
+          {
+            "node": "Update Deadline in OIS Table",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop New Candidates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Deadline in OIS Table": {
+      "main": [
+        [
+          {
+            "node": "Update Deadline in Sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize Discovery Run": {
+      "main": [
+        [
+          {
+            "node": "Log Discovery Telemetry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Detail Page (Tier 1 HTTP)": {
+      "main": [
+        [
+          {
+            "node": "Parse Detail & Official URL (Tier 1)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Detail & Official URL (Tier 1)": {
+      "main": [
+        [
+          {
+            "node": "Needs Tier 2 Crawl4AI?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Tier 2 Crawl4AI?": {
+      "main": [
+        [
+          {
+            "node": "Fetch via Crawl4AI Local (Tier 2)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Evaluate Gates & Fast-Path",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch via Crawl4AI Local (Tier 2)": {
+      "main": [
+        [
+          {
+            "node": "Merge Crawl4AI & Official Links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Crawl4AI & Official Links": {
+      "main": [
+        [
+          {
+            "node": "Evaluate Gates & Fast-Path",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate Gates & Fast-Path": {
+      "main": [
+        [
+          {
+            "node": "Route by Gate Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop New Candidates": {
+      "main": [
+        [
+          {
+            "node": "Summarize Discovery Run",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Detail Page (Tier 1 HTTP)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Gate Decision": {
+      "main": [
+        [
+          {
+            "node": "Track Rejected Metric",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Accepted Payload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enrich Ambiguous (Tier 3 Gemini Free)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Track Rejected Metric": {
+      "main": [
+        [
+          {
+            "node": "Cache Rejected in OIS Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cache Rejected in OIS Table": {
+      "main": [
+        [
+          {
+            "node": "Throttle Detail Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Throttle Detail Loop": {
+      "main": [
+        [
+          {
+            "node": "Loop New Candidates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Accepted Payload": {
+      "main": [
+        [
+          {
+            "node": "Upsert Accepted to OIS Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Accepted to OIS Table": {
+      "main": [
+        [
+          {
+            "node": "Upsert Row to Sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Row to Sheet1": {
+      "main": [
+        [
+          {
+            "node": "Throttle Detail Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrich Ambiguous (Tier 3 Gemini Free)": {
+      "main": [
+        [
+          {
+            "node": "Validate & Merge Tier 3 Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Flash-Lite (Free Tier)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Enrich Ambiguous (Tier 3 Gemini Free)",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Scholarship Output Parser",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scholarship Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Enrich Ambiguous (Tier 3 Gemini Free)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate & Merge Tier 3 Output": {
+      "main": [
+        [
+          {
+            "node": "LLM Passed Gates?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM Passed Gates?": {
+      "main": [
+        [
+          {
+            "node": "Prepare Accepted Payload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Track Rejected Metric",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Africa/Lagos",
+    "executionOrder": "v1",
+    "executionTimeout": 480,
+    "errorWorkflow": "PqCEN1WyJRAkntyW",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": true,
+    "timeSavedPerExecution": 35
+  },
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp"
+  },
+  "tags": [
+    "discovery",
+    "ois",
+    "scholarships"
+  ],
+  "nodeGroups": [
+    {
+      "id": "6be70d29-b97b-400c-b269-43f37b3d9328",
+      "name": "Tier 0: Config & Listing Discovery",
+      "nodeNames": [
+        "Init Discovery Config",
+        "Load Known Scholarships",
+        "Fetch Listing Page 1",
+        "Parse Page 1 & Plan Pages"
+      ],
+      "description": "Loads known OIS state, fetches Page 1 once, parses Page 1 cards, and plans pages 2..N."
+    },
+    {
+      "id": "b9edb119-1e1c-4e58-a683-ddc56912b808",
+      "name": "Tier 2: Crawl4AI Local Fallback",
+      "nodeNames": [
+        "Fetch via Crawl4AI Local (Tier 2)",
+        "Merge Crawl4AI & Official Links"
+      ],
+      "description": "Headless VPS browser fallback ($0) triggered only when HTTP fails or Apply URL is JS-hidden."
+    },
+    {
+      "id": "077712e9-893f-42fc-b1c6-dd71c00bc494",
+      "name": "Tier 3: Gemini Free Enrichment",
+      "nodeNames": [
+        "Enrich Ambiguous (Tier 3 Gemini Free)",
+        "Gemini Flash-Lite (Free Tier)",
+        "Scholarship Output Parser",
+        "Validate & Merge Tier 3 Output"
+      ],
+      "description": "Free-tier Gemini Flash-Lite fallback invoked only for ambiguous or incomplete records."
+    },
+    {
+      "id": "8d45ea60-626c-437b-b760-74b4406bcf76",
+      "name": "Persist Accepted to DB & Sheet",
+      "nodeNames": [
+        "Prepare Accepted Payload",
+        "Upsert Accepted to OIS Table",
+        "Upsert Row to Sheet1"
+      ],
+      "description": "Upserts verified Masters scholarships to ois_scholarships and Sheet1 via Scholarship ID."
+    },
+    {
+      "id": "7497edda-ec45-4d10-bc0b-a6bbb9a814e5",
+      "name": "Cache Rejected Silently",
+      "nodeNames": [
+        "Track Rejected Metric",
+        "Cache Rejected in OIS Table"
+      ],
+      "description": "Caches ineligible/expired/low-fit slugs in ois_scholarships so they are never re-fetched."
+    },
+    {
+      "id": "02eb3503-3457-43c1-803b-2d97fbce97cb",
+      "name": "Run Telemetry",
+      "nodeNames": [
+        "Summarize Discovery Run",
+        "Log Discovery Telemetry"
+      ],
+      "description": "Records fast-path hit rate, LLM calls, and official URL coverage into ois_observability."
+    },
+    {
+      "id": "c3709af1-e1ce-4457-adc7-3c15b5fe7630",
+      "name": "Paginate Listing Pages 2..N",
+      "nodeNames": [
+        "Loop Listing Pages",
+        "Fetch Listing Page N",
+        "Collect Page N Cards",
+        "Throttle Page Fetch"
+      ],
+      "description": "Paginates listing pages 2..N sequentially with 1s throttle and per-page fault isolation."
+    },
+    {
+      "id": "e381c896-7e8b-40ed-900b-67899db1a672",
+      "name": "Sync Changed Deadlines",
+      "nodeNames": [
+        "Update Deadline in OIS Table",
+        "Update Deadline in Sheet1"
+      ],
+      "description": "Updates changed deadlines on existing scholarships in both OIS Data Table and Sheet1."
+    },
+    {
+      "id": "ab12a101-9b4e-420e-bab8-00f72c053420",
+      "name": "Tier 1: HTTP & RSC/DOM Parse",
+      "nodeNames": [
+        "Fetch Detail Page (Tier 1 HTTP)",
+        "Parse Detail & Official URL (Tier 1)"
+      ],
+      "description": "Fetches detail page via HTTP and extracts structured fields plus official external portal URL."
+    }
+  ]
+}

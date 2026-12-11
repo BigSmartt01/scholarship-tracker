@@ -1,1 +1,10 @@
 Read and strictly follow @AGENTS.md. Use the smart_automations skill for architecture, copy, marketing, and Drive governance.
+
+## 2026-12-11 - Live Scholarships folder pulled read-only into repo (From: Claude Code)
+
+- Request: one-way sync, pull live scholarship workflows, update repo and docs, do not touch live. Nothing on the instance was modified: only `get_workflow_details` reads, via `scripts/mcp_send.js`.
+- The legacy single "Scholarship Tracker" workflow no longer exists on Contabo (old ids `WSy4c0P5V8oubbuk` and `fj0guMs9LEX3ES51` both return not found). Scholarship automation now runs as four published workflows in `Scholarships` under `Opportunity_Intelligence_System`, all updated 2026-12-11: WF-1 Discovery & Enrichment (37 nodes, 9 groups), WF-2 Reminders, Calendar & Archival (36, 5), WF-3 Daily Orchestrator (14, 2, runs 07:30 WAT, fault-isolated WF-1 -> WF-2), WF-4 Document Drafting (40, 4). All active.
+- Repo updated: four exports added under `workflows/ois_scholarships_*.json` (node ids stripped, credential objects kept as exported, nodeGroups included); `docs/node_groups.md` rewritten from live groups with the legacy nine-group set kept at the bottom; `docs/changelog.md` entry added; README and AGENTS.md updated to the four-workflow reality; legacy `workflows/Scholarship Tracker.json` kept, marked never-to-re-import.
+- Fixed `scripts/mcp_send.js`: global config key is `n8n_contabo` (underscore), script looked for `n8n-contabo` and failed.
+- Shared OIS infrastructure not pulled (outside the folder): Atlas Telegram Assistant, Error Monitor, Multi-Tenant Fan-Out. WF-3 calls the fan-out, so a full OIS mirror would need them; say the word and I pull those three too.
+- Open items for the architect: AGENTS.md data-store section still describes the old sheet columns and needs verification against the live OIS sheet and data tables before the next scraper or reminder change; `.pipeline/` working files are stale from the old phase and should be cleared before the next spec.

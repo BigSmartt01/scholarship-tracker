@@ -7,7 +7,9 @@ description: Project conventions and guardrails for the Scholarship Tracker n8n 
 
 ## What this project is
 
-An n8n automation that collects Masters-level scholarship opportunities from Scholarship Region, appends structured rows to a Google Sheet, and reminds Ayodele before each deadline. Undergraduate and PhD-only programmes are excluded. One workflow owns both jobs.
+An n8n automation that collects Masters-level scholarship opportunities, appends structured rows to a Google Sheet, and reminds Ayodele before each deadline. Undergraduate and PhD-only programmes are excluded.
+
+Since 2026-12 this lives on Contabo as the Opportunity Intelligence System (OIS) Scholarship track: four published workflows in the `Scholarships` folder under `Opportunity_Intelligence_System`, orchestrated daily by `OIS Scholarships - 3. Daily Orchestrator` (fault-isolated WF-1 -> WF-2). Shared OIS infrastructure (`OIS - Atlas Telegram Assistant`, `OIS - Error Monitor`, `OIS - Multi-Tenant Fan-Out`) sits in the parent OIS folder. The old single-workflow "Scholarship Tracker" no longer exists on live; its export stays in the repo as a legacy file.
 
 ## Stack
 
@@ -20,18 +22,22 @@ An n8n automation that collects Masters-level scholarship opportunities from Sch
 
 This repo targets one self-hosted n8n instance: Contabo, reached through the MCP server `n8n-contabo`. It is reachable from any PC over HTTPS. There is no homePC/workPC split, no ngrok tunnel, and no per-machine Docker instance. Do not recreate a multi-machine setup, and do not fall back to the old `n8n` or `n8n-docker` server keys.
 
-The instance assigns one workflow ID to "Scholarship Tracker". Never hardcode that ID anywhere in this repo (docs, specs, claude.md, or AGENTS.md itself). Refer to the workflow by name only: "Scholarship Tracker".
+Never hardcode a live workflow ID anywhere in this repo (docs, specs, claude.md, or AGENTS.md itself). Refer to workflows by name only.
 
-At the start of any session, resolve the current ID with one lookup before doing anything else:
-- Use the MCP server `n8n-contabo` only. If it is not found, stop and report the access error; do not try another server.
-- List or search workflows by the name "Scholarship Tracker".
-- Use whatever ID comes back for the rest of that session only. Do not write that ID into any file.
+At the start of any session, resolve the current IDs with lookups before doing anything else:
+- Use the MCP server `n8n_contabo` only. If it is not found, stop and report the access error; do not try another server.
+- Search workflows by name inside the `Scholarships` folder under `Opportunity_Intelligence_System`: `OIS Scholarships - 1. Discovery & Enrichment`, `OIS Scholarships - 2. Reminders, Calendar & Archival`, `OIS Scholarships - 3. Daily Orchestrator`, `OIS Scholarships - 4. Document Drafting`.
+- Use whatever IDs come back for the rest of that session only. Do not write them into any file.
 
-Before making any change, also pull the live workflow and compare it against workflows/Scholarship Tracker.json in the repo. If they differ, the repo file is the source of truth. At the start of a session, after resolving the workflow by name: compare the live workflow against workflows/Scholarship Tracker.json. If they differ, re-import the repo file over the live one, then immediately re-apply the node groups from docs/node_groups.md using one setNodeGroups call (pass all groups together, it replaces the whole group set, not additive). docs/node_groups.md is the canonical group source after any re-import, always follow it. Re-import does not break credentials, since credentials resolve by name on the Contabo instance; keep credential names stable and do not rename a credential without a spec.
+Before making any change, pull the live workflow you are about to touch and compare it against its repo export in `workflows/ois_scholarships_*.json`. If they differ, stop and report the drift; the live OIS workflows are built and maintained on the instance, so do not re-import a repo file over them without an explicit spec from Ayodele. docs/node_groups.md is the canonical group source; after any re-import, re-apply the affected workflow's groups with one setNodeGroups call (it replaces the whole group set, not additive). Keep credential names stable and do not rename a credential without a spec.
 
-At the end of a session, if anything was changed directly on the live canvas rather than through a repo file edit, export the live workflow, overwrite workflows/Scholarship Tracker.json with it, commit, and push, before ending the session. An edit that stays live-only and uncommitted is invisible to the repo and will be silently lost the next time the repo file is re-imported.
+At the end of a session, if anything was changed on the live canvas rather than through a repo file edit, export the live workflow, overwrite the matching `workflows/ois_scholarships_*.json`, commit, and push, before ending the session. An edit that stays live-only and uncommitted is invisible to the repo.
+
+`workflows/Scholarship Tracker.json` is a legacy export of the retired single-workflow design. There is no live counterpart; never re-import it.
 
 ## Data store
+
+Note 2026-12-11: written for the legacy single-workflow design. The OIS Scholarship workflows write to a `Sheet1` tab plus OIS data tables (`ois_scholarships`, `ois_drafts`, `ois_tenants`, `ois_observability`), archive expired rows to an Archived tab, and keep reminder state in `Last Reminder` / `Event ID` columns. Verify sheet and table names against the live workflows before the next change to the scraper or reminder path.
 
 Google Sheet: Ayodele Scholarship Tracker
 
@@ -58,9 +64,7 @@ Priority dropdown: `High`, `Medium`, `Low`.
 - Status and Priority values must stay inside the sheet dropdowns.
 - Reminder email recipient stays `bigsmartt@protonmail.com` unless a spec changes it. Thresholds in the current code are 30, 14, 7, 3, and 1 days. Day math uses `Africa/Lagos`.
 - Build only what the current phase spec says. Do not implement ahead.
-- The repo file `workflows/Scholarship Tracker.json` is the source of truth. Re-import it over the live workflow to restore it (resolve by name, never by a hardcoded ID). Re-import does not preserve node groups, re-apply the groups from docs/node_groups.md after any re-import.
-
-Do this now: resolve the live workflow by name, pull it, confirm it matches the repo file and if it doesn't match exactly, update the live workflow to match and immediately confirm the groups are still applied or re-apply the node groups from docs/node_groups.md using one setNodeGroups call (pass all groups together, it replaces the whole group set, not additive). Then report back in claude.md what you found before starting anything else.
+- The repo exports `workflows/ois_scholarships_*.json` mirror the live Scholarship workflows. On drift, report it in claude.md before changing anything; live is the built system and repo files are the mirror, not a forced overwrite. Re-import does not preserve node groups, re-apply the groups from docs/node_groups.md after any re-import.
 
 - Every agent that changes a workflow, script, or prompt must execute it and wait until that run finishes. A graph-only or JSON-only check is not verification. Use `execute_workflow` in `manual` mode, then `get_workflow_execution` until the status is success or error. Inspect the nodes the change was supposed to reach.
 - If a check needs Gmail, Calendar, Sheets, or another app the agent can reach through MCP, the agent checks it. If the agent cannot reach that app, ask Ayodele to confirm receipt, and wait for that answer before calling the work confirmed.

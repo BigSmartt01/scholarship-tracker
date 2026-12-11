@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-11 - Read-only pull of the live Scholarships folder into the repo
+
+- Ayodele asked for a one-way sync: pull the live scholarship workflows and update the repo and docs. Nothing on the live instance was touched, no publish, no import, no group change.
+- Finding: the old single "Scholarship Tracker" workflow no longer exists on Contabo. The scholarship automation now lives as four published workflows in the `Scholarships` folder under `Opportunity_Intelligence_System` (OIS):
+  - `OIS Scholarships - 1. Discovery & Enrichment`, 37 nodes, 9 groups, updated 2026-12-11
+  - `OIS Scholarships - 2. Reminders, Calendar & Archival`, 36 nodes, 5 groups, updated 2026-12-11
+  - `OIS Scholarships - 3. Daily Orchestrator`, 14 nodes, 2 groups, updated 2026-12-11
+  - `OIS Scholarships - 4. Document Drafting`, 40 nodes, 4 groups, updated 2026-12-11
+  All four are active and published, orchestrated by WF-3 daily at 07:30 WAT, fault-isolated WF-1 -> WF-2.
+- Pull method: `scripts/mcp_send.js` calling `get_workflow_details` with `detailLevel: full`, straight to disk. Fixed the script's server key: the global config entry is `n8n_contabo` (underscore), the script was looking for `n8n-contabo` and failed.
+- Repo: added four exports under `workflows/` in the established export shape (name, description, nodes without ids, connections, settings, meta, tags, nodeGroups; credential objects kept as exported from this instance):
+  - `workflows/ois_scholarships_1_discovery_and_enrichment.json`
+  - `workflows/ois_scholarships_2_reminders_calendar_and_archival.json`
+  - `workflows/ois_scholarships_3_daily_orchestrator.json`
+  - `workflows/ois_scholarships_4_document_drafting.json`
+- `workflows/Scholarship Tracker.json` (54 nodes) is kept as a legacy export. No live workflow matches it anymore. Do not re-import it anywhere without a spec.
+- `docs/node_groups.md` rewritten for the four live workflows with their exact live groups; the old nine-group legacy set is preserved at the bottom for the legacy file only.
+- `README.md` and `AGENTS.md` updated: the single-workflow assumption and the "Scholarship Tracker" name-resolution rule are retired in favor of the four-workflow OIS layout.
+- Not pulled (outside the Scholarships folder, shared OIS infrastructure): `OIS - Atlas Telegram Assistant`, `OIS - Error Monitor`, `OIS - Multi-Tenant Fan-Out (Scholarships & Jobs)`. WF-3 calls the fan-out workflow, so a full-repo mirror of OIS would need those too. Follow-up spec if wanted.
+- Follow-up needed: AGENTS.md data-store section still describes the old tracker sheet columns. The OIS workflows write to `Sheet1` plus OIS data tables (`ois_scholarships`, `ois_drafts`, `ois_tenants`, `ois_observability`). Verify the sheet and table names against the live workflows before the next scraper or reminder change.
+
 ## 2026-12-04 - Overdue cleanup, calendar error guard, repo pulled to live (50 -> 54 nodes)
 
 - Live had drifted ahead of the repo with the overdue-deletion feature (53 nodes). Pulled it in, then fixed three defects on top:

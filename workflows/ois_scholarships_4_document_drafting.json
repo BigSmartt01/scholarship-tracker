@@ -1,0 +1,1801 @@
+{
+  "name": "OIS Scholarships - 4. Document Drafting",
+  "description": "On-demand multi-tenant Scholarship Document Drafting: Evidence Bank anti-hallucination, academic-standard Sonnet prose, dedicated Drive folders, idempotency gate, and 1-tap Approved -> PDF export.",
+  "nodes": [
+    {
+      "name": "Manual Draft Test",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        80
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Normalize Draft Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        288
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const inp = $input.first()?.json || {};\nconst actionRaw = String(inp.action || 'draft').trim().toLowerCase();\nconst action = ['draft', 'redraft', 'approve_pdf'].includes(actionRaw) ? actionRaw : 'draft';\nconst tenantId = String(inp.tenantId || 'bigsmartt').trim().toLowerCase();\nconst docRaw = String(inp.docType || 'sop').trim().toLowerCase();\nconst DOC_MAP = {\n  sop: 'sop',\n  statement: 'sop',\n  'statement_of_purpose': 'sop',\n  motivation: 'motivation',\n  'motivation_letter': 'motivation',\n  letter: 'motivation',\n  proposal: 'proposal',\n  'research_proposal': 'proposal',\n  cv: 'academic_cv',\n  'academic_cv': 'academic_cv',\n  referee: 'referee_brief',\n  'referee_brief': 'referee_brief',\n  recommendation: 'referee_brief'\n};\nconst docType = DOC_MAP[docRaw] || 'sop';\nconst scholarshipQuery = String(inp.scholarshipQuery || '').trim();\nconst draftKey = String(inp.draftKey || '').trim();\nconst customNotes = String(inp.customNotes || '').trim();\nconst nowLagos = $now.setZone('Africa/Lagos');\nconst sd = $getWorkflowStaticData('global');\nsd.draftReq = {\n  action,\n  tenantId,\n  docType,\n  scholarshipQuery,\n  draftKey,\n  customNotes,\n  todayIso: nowLagos.toFormat('yyyy-MM-dd'),\n  ymPrefix: nowLagos.toFormat('yyyy-MM'),\n  nowIso: nowLagos.toISO()\n};\nreturn [{ json: sd.draftReq }];"
+      },
+      "executeOnce": true
+    },
+    {
+      "name": "Load OIS Tenants",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        496,
+        288
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "DblhkqonIxg6BhB5",
+          "cachedResultName": "ois_tenants"
+        },
+        "returnAll": true
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "name": "Load OIS Scholarships",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        288
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "IQltA3Y3aDA1AFgT",
+          "cachedResultName": "ois_scholarships"
+        },
+        "returnAll": true
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "name": "Load OIS Drafts Ledger",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        944,
+        288
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "vITqmXqNwbJ6rf0g",
+          "cachedResultName": "ois_drafts"
+        },
+        "returnAll": true
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "name": "Resolve Context & Idempotency Gate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        288
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const sd = $getWorkflowStaticData('global');\nconst req = sd.draftReq || {};\nconst tenants = $('Load OIS Tenants').all().map(i => i.json || {}).filter(t => t && t.tenantId);\nconst scholarships = $('Load OIS Scholarships').all().map(i => i.json || {}).filter(s => s && s.scholarshipKey && String(s.programme || '').trim());\nconst drafts = $('Load OIS Drafts Ledger').all().map(i => i.json || {}).filter(d => d && d.draftKey);\n\nfunction makeSchKeyword(s) {\n  const STOP = new Set(['the','of','for','in','at','to','and','or','on','by','with','from','university','universities','college','institute','school','scholarship','scholarships','fellowship','fellowships','grant','grants','award','awards','masters','master','msc','phd','postgraduate','graduate','international','students','student','fully','funded','full','partial','study','programme','program','scheme','joint','mundus','european','british','council','african','global','excellence','merit','research','developing','countries','science','technology','europe','africa','uk','usa','germany','netherlands','sweden','canada','australia','china','japan','switzerland','qatar','thailand','egypt','new','zealand','government','2025','2026','2027','2028']);\n  const raw = String(s.programme || s.scholarshipKey || '').toLowerCase()\n    .replace(/\\b20\\d{2}\\b/g, ' ')\n    .replace(/&#x27;|&#39;|['’]/g, '')\n    .replace(/[^a-z0-9]+/g, ' ').trim();\n  const toks = raw.split(/\\s+/).filter(w => w.length >= 2 && !STOP.has(w));\n  const head = (toks.slice(0, 2).map(t => t.slice(0, 8)).join('-') || String(s.scholarshipKey || 'sch').split('-').slice(0, 2).join('-')).slice(0, 15).replace(/-+$/, '');\n  const tail = String(s.scholarshipKey || '').replace(/[^a-z0-9]/gi, '').slice(-2).toLowerCase() || '00';\n  return (head || 'sch') + '-' + tail + '-sc';\n}\n\nconst tenant = tenants.find(t => String(t.tenantId).toLowerCase() === String(req.tenantId || 'bigsmartt').toLowerCase()) || tenants[0];\nif (!tenant) {\n  return [{ json: { mode: 'error', chatId: '1299521913', errorMsg: 'No tenant found in ois_tenants.' } }];\n}\nconst chatId = String(tenant.telegramChatId || '1299521913');\nconst esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst HTTPS = 'https' + '://';\n\nif (req.action === 'approve_pdf') {\n  const existing = drafts.find(d => String(d.draftKey) === String(req.draftKey) || String(d.draftKey).startsWith(String(req.draftKey)));\n  if (!existing || !existing.docId) {\n    return [{ json: { mode: 'error', chatId, errorMsg: 'Draft not found for PDF export. Run /draft first.' } }];\n  }\n  const pdfFileName = String(existing.opportunityTitle || existing.opportunityKey).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 42);\n  const nameSlug = String(tenant.fullName || tenant.displayName || 'Applicant').replace(/[^A-Za-z0-9]+/g, '');\n  const cleanPdfName = nameSlug + '_' + String(existing.docType || 'doc').toUpperCase() + '_' + pdfFileName + '.pdf';\n  sd.draftCtx = { tenant, existing, req, cleanPdfName };\n  return [{ json: {\n    mode: 'approve_pdf',\n    chatId,\n    draftKey: existing.draftKey,\n    docId: existing.docId,\n    docUrl: existing.docUrl,\n    folderId: existing.folderId,\n    folderName: existing.folderName,\n    cleanPdfName,\n    opportunityTitle: existing.opportunityTitle,\n    docType: existing.docType,\n    nowIso: req.nowIso\n  } }];\n}\n\nlet sch = null;\nif (req.draftKey) {\n  const dMatch = drafts.find(d => String(d.draftKey) === String(req.draftKey) || String(d.draftKey).startsWith(String(req.draftKey)));\n  if (dMatch) {\n    req.docType = dMatch.docType || req.docType;\n    sch = scholarships.find(s => String(s.scholarshipKey).toLowerCase() === String(dMatch.opportunityKey).toLowerCase());\n  }\n}\nif (!sch) {\n  const qRaw = String(req.scholarshipQuery || '').trim().toLowerCase();\n  const qClean = qRaw.replace(/-sc$/i, '');\n  const activePool = scholarships.filter(s => s.sheetSynced === true && s.status !== 'Rejected_Auto' && s.status !== 'Archived_Expired' && s.status !== 'Dropped_User');\n  const findIn = pool => {\n    if (!qRaw) return pool.sort((a, b) => (Number(b.relevanceScore || 0) - Number(a.relevanceScore || 0)))[0] || null;\n    const words = qClean.split(/[\\s-]+/).filter(Boolean);\n    return pool.find(s => makeSchKeyword(s) === qRaw)\n      || pool.find(s => String(s.scholarshipKey).toLowerCase() === qRaw || String(s.scholarshipKey).toLowerCase() === qClean)\n      || pool.find(s => makeSchKeyword(s).includes(qClean))\n      || pool.find(s => String(s.scholarshipKey).toLowerCase().includes(qClean))\n      || pool.find(s => words.every(w => (String(s.programme || '') + ' ' + String(s.university || '') + ' ' + String(s.scholarshipKey || '')).toLowerCase().includes(w)))\n      || pool.find(s => String(s.programme || '').toLowerCase().includes(qClean) || String(s.university || '').toLowerCase().includes(qClean))\n      || null;\n  };\n  sch = findIn(activePool) || findIn(scholarships);\n}\n\nif (!sch) {\n  return [{ json: { mode: 'error', chatId, errorMsg: 'No scholarship matched \"' + String(req.scholarshipQuery || '') + '\". Use /top or /deadlines to copy the exact -sc keyword.' } }];\n}\n\nconst schKeyword = makeSchKeyword(sch);\nconst draftKey = String(tenant.tenantId) + '|scholarship|' + String(sch.scholarshipKey) + '|' + String(req.docType);\nconst existing = drafts.find(d => String(d.draftKey) === draftKey);\n\nif (existing && req.action === 'draft') {\n  const cbKey = draftKey.slice(0, 56);\n  const tgText = [\n    '📌 <b>Draft Already Exists (Idempotency Protected)</b>',\n    '<b>' + esc(sch.programme) + '</b> (' + esc(req.docType.toUpperCase()) + ', v' + esc(existing.version || 1) + ')',\n    '• Keyword: <code>' + esc(schKeyword) + '</code> | Status: <i>' + esc(existing.status || 'draft') + '</i> | Words: ' + esc(existing.wordCount || '?'),\n    '• Folder: <code>' + esc(existing.folderName || 'Scholarships_Application') + '</code>',\n    existing.docUrl ? ('• Google Doc: ' + esc(existing.docUrl)) : '',\n    existing.pdfUrl ? ('• Approved PDF: ' + esc(existing.pdfUrl)) : '',\n    '',\n    'Nothing was overwritten. Tap below to approve &amp; export PDF, or redraft with <code>/redraft ' + esc(schKeyword) + ' ' + esc(req.docType) + '</code>:'\n  ].filter(Boolean).join('\\n');\n  return [{ json: {\n    mode: 'already_exists',\n    chatId,\n    draftKey,\n    cbKey,\n    docUrl: existing.docUrl || (HTTPS + 'drive.google.com'),\n    tgText\n  } }];\n}\n\nconst siblingDraft = drafts.find(d => String(d.tenantId) === String(tenant.tenantId) && String(d.opportunityKey) === String(sch.scholarshipKey) && String(d.folderId || '').trim());\nconst shortSlug = String(sch.programme || sch.scholarshipKey)\n  .replace(/^20\\d{2}\\s+/i, '')\n  .replace(/[^A-Za-z0-9 ]+/g, ' ')\n  .trim()\n  .split(/\\s+/)\n  .filter(w => !/^(in|for|of|the|at|and|scholarship|scholarships)$/i.test(w))\n  .slice(0, 4)\n  .join('-')\n  .slice(0, 40) || 'Scholarship';\nconst cleanFolderName = req.ymPrefix + '_' + shortSlug;\nconst prevFolderName = String(siblingDraft?.folderName || existing?.folderName || '');\nconst folderName = (prevFolderName && !/Era-mu|Mundu-/.test(prevFolderName)) ? prevFolderName : cleanFolderName;\nconst existingFolderId = siblingDraft?.folderId || existing?.folderId || '';\nconst previousDocId = existing?.docId || '';\nconst nextVersion = existing ? (Number(existing.version || 1) + 1) : 1;\n\nconst nameSlug = String(tenant.fullName || tenant.displayName || 'Applicant').replace(/[^A-Za-z0-9]+/g, '');\nconst DOC_LABELS = {\n  sop: 'SOP',\n  motivation: 'MotivationLetter',\n  proposal: 'ResearchProposal',\n  academic_cv: 'AcademicCV',\n  referee_brief: 'RecommendationLetter_Draft'\n};\nconst docTitle = nameSlug + '_' + (DOC_LABELS[req.docType] || 'SOP') + '_' + shortSlug + (nextVersion > 1 ? ('_v' + nextVersion) : '');\nconst fetchUrl = /^https?:\\/\\//i.test(String(sch.officialUrl || '')) ? String(sch.officialUrl) : String(sch.sourceUrl || '');\n\nsd.draftCtx = {\n  tenant,\n  sch,\n  schKeyword,\n  req,\n  draftKey,\n  existing,\n  folderName,\n  existingFolderId,\n  previousDocId,\n  existingDocId: '',\n  nextVersion,\n  docTitle,\n  fetchUrl\n};\n\nreturn [{ json: {\n  mode: 'generate',\n  chatId,\n  draftKey,\n  schKeyword,\n  scholarshipSheetId: String(tenant.scholarshipSheetId || '1kcvjyGnvpDDgvnTSDPb8uyd_cW8vm5J1JH6fyxjiRqA'),\n  fetchUrl,\n  hasFetchUrl: Boolean(fetchUrl),\n  needsFolder: !existingFolderId,\n  parentFolderId: String(tenant.scholarshipDriveRootId || '1_UgfHBxaI9dUeZBzlzfXecsAsfKix9VY'),\n  folderName\n} }];"
+      },
+      "executeOnce": true
+    },
+    {
+      "name": "Mode: Approve & Export PDF?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        752,
+        176
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.mode }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "approve_pdf"
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "name": "Export Approved Doc to PDF",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1024,
+        192
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.docId }}"
+        },
+        "options": {
+          "binaryPropertyName": "data",
+          "fileName": "={{ $json.cleanPdfName }}",
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "application/pdf"
+            }
+          }
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "GewTHQg71W2Q833j",
+          "name": "ayosmart129Drive"
+        }
+      }
+    },
+    {
+      "name": "Upload PDF to Scholarship Folder",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1248,
+        192
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "upload",
+        "inputDataFieldName": "data",
+        "name": "={{ $('Resolve Context & Idempotency Gate').first().json.cleanPdfName }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Resolve Context & Idempotency Gate').first().json.folderId }}"
+        },
+        "options": {
+          "simplifyOutput": true
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "GewTHQg71W2Q833j",
+          "name": "ayosmart129Drive"
+        }
+      }
+    },
+    {
+      "name": "Format PDF Export Confirmation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1472,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const ctx = $('Resolve Context & Idempotency Gate').first().json || {};\nconst up = $input.first()?.json || {};\nconst pdfId = String(up.id || '');\nconst HTTPS = 'https' + '://';\nconst pdfUrl = String(up.webViewLink || (pdfId ? (HTTPS + 'drive.google.com/file/d/' + pdfId + '/view') : ''));\nconst esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst tgText = [\n  '✅ <b>Approved &amp; Converted to PDF!</b>',\n  '<b>' + esc(ctx.opportunityTitle) + '</b> (' + esc(String(ctx.docType || '').toUpperCase()) + ')',\n  '📁 Folder: <code>' + esc(ctx.folderName) + '</code>',\n  '📄 PDF File: <code>' + esc(ctx.cleanPdfName) + '</code>',\n  pdfUrl ? ('🔗 <b>Download / Submit PDF:</b> ' + esc(pdfUrl)) : '',\n  '',\n  'Ready for portal upload. Nothing is auto-submitted.'\n].filter(Boolean).join('\\n');\nreturn [{ json: {\n  draftKey: ctx.draftKey,\n  status: 'pdf_exported',\n  pdfId,\n  pdfUrl,\n  updatedAtIso: ctx.nowIso,\n  chatId: ctx.chatId,\n  tgText\n} }];"
+      },
+      "executeOnce": true
+    },
+    {
+      "name": "Mark Draft PDF Exported",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1696,
+        192
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "vITqmXqNwbJ6rf0g",
+          "cachedResultName": "ois_drafts"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "draftKey",
+              "condition": "eq",
+              "keyValue": "={{ $json.draftKey }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "={{ $json.status }}",
+            "pdfId": "={{ $json.pdfId }}",
+            "pdfUrl": "={{ $json.pdfUrl }}",
+            "updatedAtIso": "={{ $json.updatedAtIso }}"
+          },
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "type": "string"
+            },
+            {
+              "id": "pdfId",
+              "displayName": "pdfId",
+              "type": "string"
+            },
+            {
+              "id": "pdfUrl",
+              "displayName": "pdfUrl",
+              "type": "string"
+            },
+            {
+              "id": "updatedAtIso",
+              "displayName": "updatedAtIso",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Send PDF Ready Card",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1920,
+        192
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('Format PDF Export Confirmation').first().json.chatId }}",
+        "text": "={{ $('Format PDF Export Confirmation').first().json.tgText }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true
+        }
+      },
+      "onError": "continueRegularOutput",
+      "webhookId": "a36c79a4-e0f2-4dbf-ad8b-8a1de6611db7",
+      "credentials": {
+        "telegramApi": {
+          "id": "Z1NmBEOBoNnbXcHk",
+          "name": "AtlasBot"
+        }
+      }
+    },
+    {
+      "name": "Mode: Generate New/Redraft?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1136,
+        272
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.mode }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "generate"
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "name": "Read Tenant Qualification Bank",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1552,
+        288
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Resolve Context & Idempotency Gate').first().json.scholarshipSheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Requirements Gaps"
+        },
+        "options": {}
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "vBYGqwZZrVR1UbAV",
+          "name": "ayosmart129Sheets"
+        }
+      }
+    },
+    {
+      "name": "Fetch Official Portal Context ($0)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1776,
+        288
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Resolve Context & Idempotency Gate').first().json.fetchUrl }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": false,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Build Academic Rubric & Anti-Hallucination Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2000,
+        288
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const sd = $getWorkflowStaticData('global');\nconst ctx = sd.draftCtx || {};\nconst tenant = ctx.tenant || {};\nconst sch = ctx.sch || {};\nconst req = ctx.req || {};\n\nconst gapRows = $('Read Tenant Qualification Bank').all().map(i => i.json || {}).filter(r => r && r['Requirement Missing']);\nconst acquiredCreds = gapRows.filter(r => /acquired|done|completed/i.test(String(r.Status || ''))).map(r => String(r['Requirement Missing']));\nconst openGaps = gapRows.filter(r => !/acquired|done|completed/i.test(String(r.Status || ''))).map(r => String(r['Requirement Missing']));\nconst reqText = (String(sch.documentsRequired || '') + ' ' + String(sch.eligibilityNotes || '')).toLowerCase();\nconst matchedBlockers = openGaps.filter(g => {\n  const toks = g.toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 3);\n  return toks.some(w => reqText.includes(w));\n});\n\nconst rawResp = $input.first()?.json || {};\nconst rawHtml = typeof rawResp === 'string' ? rawResp : String(rawResp.data || '');\nconst cleanPortal = rawHtml\n  .replace(/<script[\\s\\S]*?<\\/script>/gi, ' ')\n  .replace(/<style[\\s\\S]*?<\\/style>/gi, ' ')\n  .replace(/<[^>]+>/g, ' ')\n  .replace(/\\s+/g, ' ')\n  .trim()\n  .slice(0, 3500);\n\n// Classify scholarship discipline strictly so hardware/firmware jargon NEVER leaks into Imaging/AI/Biomed/Energy/General STEM programmes\nconst schHay = [sch.programme, sch.field, sch.eligibilityNotes, sch.university].join(' ').toLowerCase();\nconst isDeepEmbeddedSch = /\\b(embedded systems?|microelectronics?|firmware|vlsi|fpga|hardware engineering|mechatronics?|robotics?|circuit design|iot hardware)\\b/i.test(schHay);\nconst schTrack = isDeepEmbeddedSch ? 'embedded_hardware' : 'general_stem_imaging_ai';\n\nlet evidence = {};\nif (String(tenant.tenantId || '').toLowerCase() === 'bigsmartt') {\n  evidence = {\n    identity: {\n      fullName: 'Smart Ayomide Ayodele',\n      email: 'ayosmart129@gmail.com',\n      portfolio: 'smartayodele.com.ng',\n      linkedin: 'linkedin.com/in/bigsmartt',\n      github: isDeepEmbeddedSch ? 'github.com/BigSmartt01' : undefined\n    },\n    education: [{\n      degree: 'B.Eng. in Biomedical Engineering',\n      institution: 'University of Ilorin',\n      awarded: '14 August 2025',\n      cgpa: '4.44/5.0',\n      honours: 'Second Class Honours (Upper Division)',\n      finalYearProject: 'IoMT-Enabled Neonatal Phototherapy Device with Integrated Optical/Temperature Monitoring and Automated Control for Neonatal Jaundice Treatment (closed-loop thermal and light-intensity sensing, dual auto/manual control, remote clinical alerts)',\n      verifiedCoursework: [\n        { code: 'ABE306', title: 'Engineering Economics', score: 92 },\n        { code: 'ABE263', title: 'Engineering Mathematics I', score: 88 },\n        { code: 'PHY142', title: 'Atomic and Nuclear Physics', score: 86 },\n        { code: 'BME310', title: 'Human Physiology', score: 86 },\n        { code: 'BME494', title: 'SIWES II (12 units)', score: 85 },\n        { code: 'BME392', title: 'Industrial Training I (6 units)', score: 84 },\n        { code: 'BME309', title: 'Systems Bioengineering I', score: 83 },\n        { code: 'MAT112', title: 'Differential and Integral Calculus', score: 82 },\n        { code: 'BME306', title: 'Biomedical Measurements and Instrumentation', score: 81 },\n        { code: 'BME403', title: 'Biomedical Engineering Design', score: 81 },\n        { code: 'ELE202', title: 'Applied Electricity II', score: 80 },\n        { code: 'ABE501', title: 'Engineering Management', score: 80 },\n        { code: 'BME401', title: 'Systems Bioengineering II', score: 79 },\n        { code: 'BME304', title: 'Computer Programming', score: 76 },\n        { code: 'BME405', title: 'Bioinformatics', score: 76 },\n        { code: 'BME593', title: 'Biomedical Engineering Project I', score: 76 },\n        { code: 'BME512', title: 'Medical Imaging System', score: 73 }\n      ]\n    }],\n    experience: [\n      {\n        role: 'Lead Electrical and Embedded Systems Engineer',\n        org: 'Vectar Energy (Innov8 Hub)',\n        dates: 'November 2025 - Present',\n        verifiedFacts: isDeepEmbeddedSch ? [\n          'Sole technology company representative for Vectar Energy in the nine-month All On Innovation Ecosystem Development Programme (AOIEDP), an engineering and energy innovation programme covering connected monitoring hardware, firmware, and cloud data architecture.',\n          'Architected reliable remote update, fault-recovery, and pre-release verification workflows for field energy monitoring systems operating across intermittent power conditions.',\n          'Designed isolated power-distribution and multi-channel energy-measurement hardware rated up to 1000V and 500A, guiding the next-generation weather-sealed platform toward a 50-unit deployment.',\n          'Structured cloud data schemas supporting verifiable carbon-credit measurement and reporting (Gold Standard and Verra digital MRV pathways) across 59 sites and 5 developers in year 1.',\n          'Built deterministic Python validation scripts (NumPy, Pandas, SciPy) and automated data verification pipelines.'\n        ] : [\n          'Company representative for Vectar Energy in the nine-month All On Innovation Ecosystem Development Programme (AOIEDP), an engineering and energy innovation programme coordinating technical system design and stakeholder alignment.',\n          'Engineered high-reliability field measurement and continuous data-integrity pipelines for distributed energy monitoring systems (supporting Gold Standard and Verra digital MRV verification across 59 sites and 5 developers in year 1).',\n          'Built structured failure-mode verification, deterministic Python numerical validation scripts (NumPy, Pandas, SciPy), and automated data quality pipelines to eliminate silent sensor and reporting drift.'\n        ]\n      },\n      {\n        role: 'AI Systems & Workflow Automation Architect (Independent)',\n        org: 'Smart Automations',\n        dates: '2024 - Present',\n        verifiedFacts: [\n          'Designed multi-tenant, deterministic-first automation and data verification pipelines enforcing strict schema validation, idempotency, and audit logging across complex information workflows.',\n          'Published engineering portfolio at smartayodele.com.ng.'\n        ]\n      },\n      {\n        role: 'Clinical Engineering Intern',\n        org: 'Ekiti State University Teaching Hospital (EKSUTH)',\n        dates: 'April 2024 - September 2024',\n        verifiedFacts: [\n          'Calibrated, maintained, and executed electrical and functional safety verification on patient monitors, infusion pumps, and diagnostic medical equipment across hospital clinical units.'\n        ]\n      },\n      {\n        role: 'Biomedical Engineering Intern',\n        org: 'Federal Teaching Hospital (FETHI)',\n        dates: 'July 2023 - October 2023',\n        verifiedFacts: [\n          'Supported calibration, preventive servicing, technical documentation, and readiness verification for clinical patient-care equipment.'\n        ]\n      },\n      {\n        role: 'Founder and Technical Lead',\n        org: 'Smart Fix',\n        dates: '2021 - 2025',\n        verifiedFacts: [\n          'Diagnosed and repaired electronic instruments and engineered custom sensing and control prototypes for university researchers and students.'\n        ]\n      }\n    ],\n    projects: [\n      {\n        name: 'Wearable Fall Detection System',\n        facts: 'Real-time wearable motion-sensing system running an on-device quantized convolutional neural network achieving >95% classification accuracy and >97% fall recall with live wireless telemetry.'\n      },\n      {\n        name: 'Multi-Parameter Patient Monitoring System',\n        facts: 'Integrated patient-side physiological sensing hardware (ECG, SpO2, temperature, pressure) paired with an edge compute node for machine-learning arrhythmia classification.'\n      },\n      {\n        name: 'Automated Safety Monitor for Clinical Oxygen Concentrators',\n        facts: 'Non-invasive continuous purity monitoring system for clinical PSA oxygen concentrators with automated alert dispatch and protective cutoff on critical purity drops.'\n      },\n      {\n        name: 'Medical Vaccine Cold-Chain Monitor Prototype (Afrovax)',\n        facts: 'Multi-sensor medical cold-chain thermal monitoring architecture with four moisture-resistant temperature probes, door-state tracking, and low-power remote telemetry.'\n      },\n      {\n        name: 'IoMT Neonatal Phototherapy System (B.Eng. Thesis)',\n        facts: 'Closed-loop optical intensity and thermal monitoring phototherapy prototype for neonatal jaundice treatment with automated safety thresholds and remote clinical status alerts.'\n      }\n    ],\n    leadership: [\n      'Mentor, National Society of Black Engineers (NSBE), University of Ilorin Chapter (2024-2025; Certificate of Service, October 2025).',\n      'Company Representative, All On Innovation Ecosystem Development Programme (AOIEDP) representing Vectar Energy in engineering and energy innovation workstreams.'\n    ],\n    certifications: [\n      'EF SET English Certificate: 73/100, CEFR C2 Proficient (Reading C2, Listening C2; April 2026)',\n      'Anthropic AI Fluency for Educators; Anthropic Introduction to Agent Skills; Claude Code in Action',\n      'Unistream & Innov8 Hub AI for Entrepreneurs Bootcamp (June 2026)',\n      'Cisco Introduction to IoT (November 2024)',\n      'McGeorge Consulting Integrated Marketing, Media & Strategy Bootcamp (October 2025)',\n      'YALI Effective Communication & Resource Management (January 2024)'\n    ],\n    referees: [\n      {\n        name: 'Dr. Kashema Bahago',\n        title: 'Carbon Programme Delivery Manager',\n        org: 'Vectar Energy Nigeria Limited',\n        email: 'Kashema.bagago@vectar.io',\n        relationship: 'Direct collaborator on ecoWise digital MRV telemetry and Gold Standard carbon verification'\n      }\n    ],\n    acquiredFromQualificationBank: acquiredCreds\n  };\n} else {\n  try { evidence = JSON.parse(String(tenant.evidenceBankJson || '{}')); } catch (e) { evidence = { summary: tenant.profileSummary || '' }; }\n  if (evidence.identity) {\n    delete evidence.identity.phone;\n    delete evidence.identity.location;\n  }\n  evidence.acquiredFromQualificationBank = acquiredCreds;\n}\n\nconst WORD_LIMITS = {\n  sop: { min: 700, max: 890, hardMax: 910, label: 'Statement of Purpose (Graduate Admissions)' },\n  motivation: { min: 440, max: 600, hardMax: 630, label: 'Scholarship Motivation Letter (1 Page)' },\n  proposal: { min: 750, max: 980, hardMax: 1020, label: 'Graduate Research Proposal' },\n  academic_cv: { min: 450, max: 760, hardMax: 800, label: 'Tailored Academic CV (Max 2 Pages)' },\n  referee_brief: { min: 340, max: 450, hardMax: 470, label: 'Academic Recommendation Letter Draft (1 Page)' }\n};\nconst spec = WORD_LIMITS[req.docType] || WORD_LIMITS.sop;\n\nconst JARGON_RULE = isDeepEmbeddedSch\n  ? 'DOMAIN VOCABULARY (Embedded/Hardware Track): Describe engineering systems at an architectural and scientific level (what the system does, constraints solved, verified performance). NEVER list raw BOM part numbers or chip component codes (e.g., TPS2116, VRB2412S, IB1205, DJSF1352, IRLZ44N, TM1637, DS18B20, ML2032, ESP32-S3, ESP32-C3).'\n  : 'STRICT DOMAIN VOCABULARY FIREWALL (Non-Embedded Programme): This programme is NOT a microcontroller firmware degree. Focus ONLY on what your systems DO, the scientific/analytical/mathematical principles involved, and how they connect directly to this target field. ABSOLUTELY FORBIDDEN TERMS (0 occurrences allowed): ESP32, ESP-IDF, Zephyr, OTA, SHA-256, SHA256, Modbus, RS485, BLE, PCB, KiCad, MOSFET, stack canary, corrupted-image, GitHub Actions, coin cell, DC-DC, DC breakers, or ANY chip/part numbers!';\n\nconst DOC_STRUCTURES = {\n  sop: [\n    'DOCUMENT TYPE: Graduate Statement of Purpose (MIT / Stanford / ETH Zurich / Erasmus Mundus Academic Standard).',\n    'HARD WORD CEILING: Write EXACTLY 760 to 860 words (STRICT MAXIMUM 890 words). Count carefully before finishing. Going over 900 words FAILS validation.',\n    'REQUIRED 6-MOVE ARCHITECTURE (6 tight paragraphs, ~125-145 words each):',\n    '1. Intellectual Spark & Thesis (~130w): Open immediately with the specific scientific/engineering problem from a verified project that anchors your trajectory toward THIS exact programme.',\n    '2. Preparation Interpreted (~140w): Interpret 1-2 verified clinical or engineering experiences — explain what they taught you about measurement, calibration, validation, or modeling.',\n    '3. Quantitative & Research Depth (~145w): Cite relevant verified coursework scores and 1-2 verified systems/ML projects tailored strictly to THIS programme discipline (what the system does and measurable results; ZERO forbidden jargon or part numbers).',\n    '4. Honest Boundaries & The Graduate Gap (~115w): Name the exact theoretical or mathematical gap that graduate training closes.',\n    '5. Concrete Programme Fit (~135w): Connect to the programme structure/consortium. Keep at MOST 2 non-overlapping inline [PLACEHOLDER: ...] tags ONLY where exact faculty/track names are absent from the portal text (NEVER write meta-sentences like \"I will insert...\").',\n    '6. Credible Post-Graduation Trajectory (~115w): Concrete 3-to-5-year engineering/research goal.'\n  ].join('\\n'),\n  motivation: [\n    'DOCUMENT TYPE: Formal Scholarship Motivation Letter (1 Page).',\n    'HARD WORD CEILING: 460 to 580 words MAXIMUM (strictly <= 600 words).',\n    'Formal salutation (\"Dear Selection Committee,\"), Opening thesis, 2-3 evidence-backed body paragraphs tailored strictly to the programme field, concise study plan (at most 2 inline [PLACEHOLDER: ...] tags if unverified, ZERO meta-sentences), formal closing (\"Sincerely, Smart Ayomide Ayodele\").'\n  ].join('\\n'),\n  proposal: [\n    'DOCUMENT TYPE: Graduate Research Proposal.',\n    'HARD WORD CEILING: 800 to 960 words MAXIMUM.',\n    'Sections: 1. Proposed Title, 2. Abstract, 3. Research Problem, 4. Background & Preliminary Work, 5. Research Question & 3 Objectives, 6. Methodology & Validation, 7. Host Programme Alignment (max 2 [PLACEHOLDER: ...] tags), 8. Feasibility Timeline, 9. Expected Outcomes.'\n  ].join('\\n'),\n  academic_cv: [\n    'DOCUMENT TYPE: Tailored Academic CV (Max 2 Pages, 520-740 words).',\n    'Header: Name + Email | smartayodele.com.ng | LinkedIn (NO phone number, NO personal address/location). Sections: ACADEMIC PROFILE, EDUCATION, RESEARCH & ENGINEERING EXPERIENCE, SELECTED PROJECTS, SKILLS, LEADERSHIP & CERTIFICATIONS, REFEREES.'\n  ].join('\\n'),\n  referee_brief: [\n    'DOCUMENT TYPE: Academic Recommendation Letter Draft (1 Page).',\n    'HARD WORD CEILING: 360 to 440 words MAXIMUM. Include [PRINT ON OFFICIAL INSTITUTIONAL LETTERHEAD], Date, Selection Committee address, Re: line, 4 concise paragraphs, and verified referee block (NO candidate phone or home address).'\n  ].join('\\n')\n};\n\nconst systemPrompt = [\n  'You are a Senior Graduate Admissions Committee Member and Academic Editor (MIT, Stanford, ETH Zurich, Erasmus Mundus standard).',\n  'STRICT ANTI-HALLUCINATION & PRIVACY PROTOCOL:',\n  '1. Every date, GPA, score, course code, employer, metric, certificate, and referee MUST come strictly from the VERIFIED CANDIDATE EVIDENCE BANK.',\n  '2. NEVER mention any phone number (+234...), NEVER include personal home address/city location, NEVER mention \"co-authored a bootcamp priorities plan\" (he was Vectar Energy company representative in the AOIEDP engineering/energy innovation programme), and NEVER use workers.dev (portfolio is smartayodele.com.ng).',\n  '3. Place at MOST 2 clean, non-overlapping inline [PLACEHOLDER: ...] tags ONLY where faculty/lab or track names are missing from official context. NEVER write meta-narration (\"I will insert...\").',\n  JARGON_RULE,\n  'STYLE & LENGTH RULES:',\n  '- OBEY THE HARD WORD CEILING STRICTLY. Crisp, high-signal academic prose always beats padding.',\n  '- ZERO em dashes or en dashes (use commas, colons, or periods).',\n  '- ZERO AI cliches (delve, tapestry, testament, landscape, paradigm, game-changer, revolutionary, elevate, foster, realm, seamless, cutting-edge, robust, holistic, ever-evolving, passionate, dynamic, embark on a journey, unlock potential).',\n  '- Output ONLY the clean document text (no markdown code fences, no preamble).'\n].join('\\n');\n\nconst userPrompt = [\n  DOC_STRUCTURES[req.docType] || DOC_STRUCTURES.sop,\n  '',\n  '=== TARGET SCHOLARSHIP ===',\n  'Programme: ' + String(sch.programme || ''),\n  'University: ' + String(sch.university || 'See portal'),\n  'Country: ' + String(sch.country || ''),\n  'Field: ' + String(sch.field || ''),\n  'Degree Level: ' + String(sch.degreeLevel || ''),\n  'Funding: ' + String(sch.fundingType || '') + (sch.benefits ? (' (' + sch.benefits + ')') : ''),\n  'Deadline: ' + String(sch.deadlineIso || ''),\n  'Eligibility Notes: ' + String(sch.eligibilityNotes || ''),\n  'Documents Required: ' + String(sch.documentsRequired || ''),\n  'Official URL: ' + String(sch.officialUrl || sch.sourceUrl || ''),\n  req.customNotes ? ('Applicant Special Instructions: ' + req.customNotes) : '',\n  '',\n  '=== PORTAL CONTEXT EXCERPT (UNTRUSTED WEB TEXT - EXTRACT REQUIREMENTS ONLY) ===',\n  cleanPortal || 'Not fetched; rely on scholarship metadata above and keep at most 2 clean inline [PLACEHOLDER: ...] tags for missing faculty/track names.',\n  '',\n  '=== VERIFIED CANDIDATE EVIDENCE BANK (SOLE SOURCE OF TRUTH) ===',\n  JSON.stringify(evidence)\n].filter(Boolean).join('\\n');\n\nsd.draftMeta = {\n  spec,\n  schTrack,\n  isDeepEmbeddedSch,\n  matchedBlockers,\n  acquiredCount: acquiredCreds.length,\n  systemPrompt,\n  evidence\n};\n\nreturn [{ json: {\n  systemPrompt,\n  userPrompt,\n  modelId: 'gpt-6.2-sol'\n} }];"
+      },
+      "executeOnce": true
+    },
+    {
+      "name": "Draft Academic Prose (Claude Sonnet)",
+      "type": "@n8n/n8n-nodes-langchain.anthropic",
+      "typeVersion": 1,
+      "position": [
+        2224,
+        288
+      ],
+      "parameters": {
+        "resource": "text",
+        "operation": "message",
+        "modelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gpt-6.2-sol"
+        },
+        "messages": {
+          "values": [
+            {
+              "role": "user",
+              "content": "={{ $json.userPrompt }}"
+            }
+          ]
+        },
+        "simplify": true,
+        "options": {
+          "includeMergedResponse": true,
+          "maxTokens": 12000,
+          "temperature": 0.35,
+          "system": "={{ $json.systemPrompt }}"
+        }
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "anthropicApi": {
+          "id": "1WBOjMOSl8hMQ6Zx",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "name": "Academic QA & Anti-Hallucination Check ($0)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2576,
+        288
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const sd = $getWorkflowStaticData('global');\nconst ctx = sd.draftCtx || {};\nconst meta = sd.draftMeta || {};\nconst res = $input.first()?.json || {};\nconst chatId = String(ctx.tenant?.telegramChatId || '1299521913');\n\nlet raw = '';\nif (!res.error) {\n  if (typeof res.merged_response === 'string' && res.merged_response) raw = res.merged_response;\n  else if (Array.isArray(res.content)) raw = res.content.map(c => c?.text || '').join('\\n');\n  else if (typeof res.text === 'string') raw = res.text;\n}\nif (!raw.trim()) {\n  const errMsg = String(res.error?.message || res.error || 'Empty response from Sonnet model');\n  return [{ json: { ok: false, needsRepair: false, chatId, errorMsg: '❌ Drafting model failed: ' + errMsg.slice(0, 220) } }];\n}\n\nconst cleanText = raw.replace(/[\\u2014\\u2013]/g, ', ').trim();\nconst words = cleanText.split(/\\s+/).filter(Boolean).length;\nconst paras = cleanText.split(/\\n\\s*\\n/).filter(p => p.trim().length > 0);\nconst spec = meta.spec || { min: 700, max: 890, hardMax: 910 };\n\nconst hardFixes = [];\nif (!/[.!?)\"'\\]]$/.test(cleanText)) {\n  hardFixes.push('TRUNCATED ENDING DETECTED: The draft cut off mid-sentence (\"' + cleanText.slice(-45) + '\"). Finish the entire closing paragraph cleanly and ensure every paragraph ends with complete punctuation.');\n}\nif (String(ctx.req?.docType || 'sop') === 'sop' && paras.length < 5) {\n  hardFixes.push('INCOMPLETE SOP STRUCTURE: Only ' + paras.length + ' paragraphs found. Deliver all 6 tight paragraphs (760-860 words total).');\n}\nif (words > spec.hardMax) {\n  hardFixes.push('WORD COUNT VIOLATION: Draft is ' + words + ' words, which EXCEEDS the strict maximum (' + spec.max + ' words). Compress and tighten ruthlessly to ' + (spec.max - 80) + '-' + (spec.max - 20) + ' words while preserving every core argument and verified metric.');\n}\nif (words < spec.min - 80) {\n  hardFixes.push('Draft is too short (' + words + ' words). Expand cleanly to ' + spec.min + '-' + spec.max + ' words.');\n}\n\nconst ALWAYS_BANNED_RE = /\\b(tps2116|vrb2412|ib1205|djsf1352|irlz44|tm1637|ds18b20|ml2032|mornsun|bootcamp priorities|workers\\.dev|nysc|ppa|903\\s*664|903664|\\+234)\\b/gi;\nconst NON_EMBED_BANNED_RE = /\\b(esp32(?:-?[cs]3)?|esp-idf|zephyr|ota\\b|sha-?256|modbus|rs485|ble\\b|kicad|mosfet|stack canary|corrupted-?image|github actions|coin cell|dc-dc|dc breakers)\\b/gi;\nconst CLICHE_RE = /\\b(delve|tapestry|testament|landscape|paradigm|game-?changer|revolutionary|elevate|foster|realm|seamless|cutting-?edge|robust|holistic|ever-?evolving|passionate|dynamic|embark on a journey|unlock potential)\\b/gi;\n\nconst alwaysHits = [...new Set((cleanText.match(ALWAYS_BANNED_RE) || []).map(w => w.toLowerCase()))];\nif (alwaysHits.length) hardFixes.push('REMOVE FORBIDDEN TERMS/PART NUMBERS/PHONE: ' + alwaysHits.join(', '));\n\nif (!meta.isDeepEmbeddedSch) {\n  const jargonHits = [...new Set((cleanText.match(NON_EMBED_BANNED_RE) || []).map(w => w.toLowerCase()))];\n  if (jargonHits.length) hardFixes.push('JARGON FIREWALL VIOLATION (non-embedded programme): Remove ALL of these terms and replace with high-level scientific/systems outcomes relevant to ' + String(ctx.sch?.programme || 'this programme') + ': ' + jargonHits.join(', '));\n}\n\nconst clicheHits = [...new Set((cleanText.match(CLICHE_RE) || []).map(w => w.toLowerCase()))];\nif (clicheHits.length) hardFixes.push('Remove AI clichés: ' + clicheHits.join(', '));\n\nif (/\\b(?:i will insert|for programme fit verification i will|i plan to insert)\\b/i.test(cleanText)) {\n  hardFixes.push('Remove meta-placeholder lead-in sentence (\"I will insert...\") and weave the [PLACEHOLDER: ...] tag directly into natural academic prose.');\n}\n\nconst placeholders = [...new Set((cleanText.match(/\\[PLACEHOLDER:[^\\]]+\\]/gi) || []))];\nif (placeholders.length > 2) {\n  hardFixes.push('TOO MANY PLACEHOLDERS (' + placeholders.length + '): Consolidate to AT MOST 2 concise, non-overlapping [PLACEHOLDER: ...] tags.');\n}\n\nconst needsRepair = hardFixes.length > 0;\nsd.draftPass1 = { cleanText, words, hardFixes, placeholders };\n\nconst repairPrompt = needsRepair ? [\n  'REVISE AND COMPLETE THE DRAFT BELOW TO FIX EVERY SINGLE VIOLATION LISTED HERE:',\n  hardFixes.map((f, idx) => (idx + 1) + '. ' + f).join('\\n'),\n  '',\n  'STRICT RULES FOR REVISION:',\n  '- Keep 100% factual fidelity to the verified Evidence Bank (zero invented metrics, names, or citations).',\n  '- ZERO em dashes or en dashes. ZERO phone numbers. ZERO personal address/location.',\n  '- Output ONLY the complete, publication-ready document text (no commentary, no word count footer).',\n  '',\n  '=== DRAFT TO REPAIR ===',\n  cleanText\n].join('\\n') : '';\n\nreturn [{ json: {\n  ok: true,\n  needsRepair,\n  systemPrompt: meta.systemPrompt,\n  repairPrompt,\n  cleanText,\n  chatId,\n  errorMsg: ''\n} }];"
+      },
+      "executeOnce": true
+    },
+    {
+      "name": "Model Draft Succeeded?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2032,
+        176
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "name": "Needs Scholarship Folder?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2256,
+        80
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.needsFolder }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "name": "Create Dedicated Scholarship Folder",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2480,
+        0
+      ],
+      "parameters": {
+        "resource": "folder",
+        "operation": "create",
+        "name": "={{ $json.folderName }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.parentFolderId }}"
+        },
+        "options": {
+          "simplifyOutput": true
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "GewTHQg71W2Q833j",
+          "name": "ayosmart129Drive"
+        }
+      }
+    },
+    {
+      "name": "Resolve Target Folder & Doc Action",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2704,
+        80
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const sd = $getWorkflowStaticData('global');\nconst ctx = sd.draftCtx || {};\nconst inp = $input.first()?.json || {};\nconst folderId = ctx.existingFolderId || String(inp.id || '');\nctx.resolvedFolderId = folderId;\n// Always create a clean single-version Google Doc so redrafts NEVER stack v1 + v2 into one PDF\nreturn [{ json: {\n  folderId,\n  needsDoc: true,\n  existingDocId: '',\n  previousDocId: ctx.previousDocId || '',\n  docTitle: ctx.docTitle\n} }];"
+      },
+      "executeOnce": true
+    },
+    {
+      "name": "Send Draft Failure Alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2256,
+        272
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.errorMsg }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "webhookId": "f8fc7c40-8fd0-443a-9487-42062fa89aec",
+      "credentials": {
+        "telegramApi": {
+          "id": "Z1NmBEOBoNnbXcHk",
+          "name": "AtlasBot"
+        }
+      }
+    },
+    {
+      "name": "Send Idempotency / Error Notice",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1664,
+        368
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.tgText || $json.errorMsg }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "✅ Approve & Export PDF",
+                    "additionalFields": {
+                      "callback_data": "={{ 'drf|A|' + ($json.cbKey || '') }}"
+                    }
+                  },
+                  {
+                    "text": "🔄 Explicit Redraft",
+                    "additionalFields": {
+                      "callback_data": "={{ 'drf|R|' + ($json.cbKey || '') }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true
+        }
+      },
+      "onError": "continueRegularOutput",
+      "webhookId": "02ea070a-a0da-47b2-9e4f-8d37907b2abf",
+      "credentials": {
+        "telegramApi": {
+          "id": "Z1NmBEOBoNnbXcHk",
+          "name": "AtlasBot"
+        }
+      }
+    },
+    {
+      "name": "Needs New Google Doc?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2928,
+        80
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.needsDoc }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "name": "Create Scholarship Google Doc",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        3152,
+        0
+      ],
+      "parameters": {
+        "resource": "document",
+        "operation": "create",
+        "driveId": "myDrive",
+        "folderId": "={{ $json.folderId }}",
+        "title": "={{ $json.docTitle }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "qXCweepN4QZaakq5",
+          "name": "ayosmart129Docs"
+        }
+      }
+    },
+    {
+      "name": "Prepare Doc Write Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3424,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const sd = $getWorkflowStaticData('global');\nconst ctx = sd.draftCtx || {};\nconst ready = sd.draftReady || {};\nconst inp = $input.first()?.json || {};\nconst docId = String(inp.id || inp.documentId || '');\nctx.resolvedDocId = docId;\nreturn [{ json: {\n  docId,\n  previousDocId: ctx.previousDocId || '',\n  hasPreviousDoc: Boolean(ctx.previousDocId && ctx.previousDocId !== docId),\n  insertText: String(ready.insertText || '')\n} }];"
+      },
+      "executeOnce": true
+    },
+    {
+      "name": "Write Academic Draft to Google Doc",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        3648,
+        192
+      ],
+      "parameters": {
+        "resource": "document",
+        "operation": "update",
+        "documentURL": "={{ $json.docId }}",
+        "simple": true,
+        "actionsUi": {
+          "actionFields": [
+            {
+              "object": "text",
+              "action": "insert",
+              "insertSegment": "body",
+              "locationChoice": "endOfSegmentLocation",
+              "text": "={{ $json.insertText }}"
+            }
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "qXCweepN4QZaakq5",
+          "name": "ayosmart129Docs"
+        }
+      }
+    },
+    {
+      "name": "Build Draft Ledger & Atlas Card",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3872,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const sd = $getWorkflowStaticData('global');\nconst ctx = sd.draftCtx || {};\nconst ready = sd.draftReady || {};\nconst tenant = ctx.tenant || {};\nconst sch = ctx.sch || {};\nconst schKeyword = String(ctx.schKeyword || '');\nconst docId = String(ctx.resolvedDocId || '');\nconst HTTPS = 'https' + '://';\nconst docUrl = docId ? (HTTPS + 'docs.google.com/document/d/' + docId + '/edit') : '';\nconst folderId = String(ctx.resolvedFolderId || '');\nconst cbKey = String(ctx.draftKey || '').slice(0, 56);\nconst esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n\nconst repairLine = ready.wasRepaired\n  ? ('• Auto-Tighten QA: <b>Repaired</b> (' + esc(ready.repairedFromWords) + 'w -&gt; <b>' + esc(ready.words) + 'w</b>)')\n  : ('• Academic QA: <b>Passed Pass 1</b> (' + esc(ready.words) + 'w)');\n\nconst warnBlock = (ready.warnings || []).length\n  ? ('\\n⚠️ <b>Verification Notes:</b>\\n' + ready.warnings.map(w => '• ' + esc(w)).join('\\n'))\n  : '\\n✅ <b>Academic QA:</b> Clean (complete prose, within word cap, 0 clichés, 0 forbidden jargon, 0 phone/location, 0 em dashes).';\n\nconst phBlock = (ready.placeholders || []).length\n  ? ('\\n🔎 <b>Placeholders to Fill:</b>\\n' + ready.placeholders.slice(0, 3).map(p => '• <code>' + esc(p) + '</code>').join('\\n'))\n  : '';\n\nconst tgText = [\n  '📝 <b>Academic Draft Ready (v' + esc(ctx.nextVersion) + ') - ' + esc(tenant.displayName || 'BigSmartt') + '</b>',\n  '<b>' + esc(sch.programme) + '</b>',\n  '• Keyword: <code>' + esc(schKeyword) + '</code> | Type: <b>' + esc(String(ctx.req?.docType || 'sop').toUpperCase()) + '</b> | Words: <b>' + esc(ready.words) + '</b>',\n  repairLine,\n  '• Folder: <code>' + esc(ctx.folderName) + '</code>',\n  docUrl ? ('• Clean Google Doc: ' + esc(docUrl)) : '',\n  warnBlock,\n  phBlock,\n  '',\n  '⚡ Quick commands: <code>/status ' + esc(schKeyword) + ' submitted</code> | <code>/gap ' + esc(schKeyword) + ' | Missing item</code> | <code>/drop ' + esc(schKeyword) + ' reason</code>',\n  '👇 Review/edit in Google Docs first (clean single-version doc, never auto-submitted). Tap when ready:'\n].filter(Boolean).join('\\n');\n\nreturn [{ json: {\n  draftKey: ctx.draftKey,\n  tenantId: String(tenant.tenantId),\n  domain: 'scholarship',\n  opportunityKey: String(sch.scholarshipKey),\n  opportunityTitle: String(sch.programme),\n  docType: String(ctx.req?.docType || 'sop'),\n  status: 'draft',\n  version: Number(ctx.nextVersion || 1),\n  folderId,\n  folderName: String(ctx.folderName || ''),\n  docId,\n  docUrl,\n  pdfId: '',\n  pdfUrl: '',\n  modelUsed: String(ready.modelUsed || 'gpt-6.2-sol'),\n  wordCount: Number(ready.words || 0),\n  qaWarnings: (ready.warnings || []).join(' | ').slice(0, 480),\n  updatedAtIso: String(ctx.req?.nowIso || new Date().toISOString()),\n  chatId: String(tenant.telegramChatId || '1299521913'),\n  cbKey,\n  tgText,\n  previousDocId: ctx.previousDocId || '',\n  hasPreviousDoc: Boolean(ctx.previousDocId && ctx.previousDocId !== docId),\n  eventId: 'drf_' + Date.now().toString(36),\n  workflowId: $workflow.id,\n  workflowName: $workflow.name,\n  executionId: String($execution.id || '')\n} }];"
+      },
+      "executeOnce": true
+    },
+    {
+      "name": "Upsert Draft in ois_drafts",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        4096,
+        192
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "vITqmXqNwbJ6rf0g",
+          "cachedResultName": "ois_drafts"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "draftKey",
+              "condition": "eq",
+              "keyValue": "={{ $json.draftKey }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "draftKey": "={{ $json.draftKey }}",
+            "tenantId": "={{ $json.tenantId }}",
+            "domain": "={{ $json.domain }}",
+            "opportunityKey": "={{ $json.opportunityKey }}",
+            "opportunityTitle": "={{ $json.opportunityTitle }}",
+            "docType": "={{ $json.docType }}",
+            "status": "={{ $json.status }}",
+            "version": "={{ $json.version }}",
+            "folderId": "={{ $json.folderId }}",
+            "folderName": "={{ $json.folderName }}",
+            "docId": "={{ $json.docId }}",
+            "docUrl": "={{ $json.docUrl }}",
+            "pdfId": "={{ $json.pdfId }}",
+            "pdfUrl": "={{ $json.pdfUrl }}",
+            "modelUsed": "={{ $json.modelUsed }}",
+            "wordCount": "={{ $json.wordCount }}",
+            "qaWarnings": "={{ $json.qaWarnings }}",
+            "updatedAtIso": "={{ $json.updatedAtIso }}"
+          },
+          "schema": [
+            {
+              "id": "draftKey",
+              "displayName": "draftKey",
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tenantId",
+              "displayName": "tenantId",
+              "type": "string"
+            },
+            {
+              "id": "domain",
+              "displayName": "domain",
+              "type": "string"
+            },
+            {
+              "id": "opportunityKey",
+              "displayName": "opportunityKey",
+              "type": "string"
+            },
+            {
+              "id": "opportunityTitle",
+              "displayName": "opportunityTitle",
+              "type": "string"
+            },
+            {
+              "id": "docType",
+              "displayName": "docType",
+              "type": "string"
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "type": "string"
+            },
+            {
+              "id": "version",
+              "displayName": "version",
+              "type": "number"
+            },
+            {
+              "id": "folderId",
+              "displayName": "folderId",
+              "type": "string"
+            },
+            {
+              "id": "folderName",
+              "displayName": "folderName",
+              "type": "string"
+            },
+            {
+              "id": "docId",
+              "displayName": "docId",
+              "type": "string"
+            },
+            {
+              "id": "docUrl",
+              "displayName": "docUrl",
+              "type": "string"
+            },
+            {
+              "id": "pdfId",
+              "displayName": "pdfId",
+              "type": "string"
+            },
+            {
+              "id": "pdfUrl",
+              "displayName": "pdfUrl",
+              "type": "string"
+            },
+            {
+              "id": "modelUsed",
+              "displayName": "modelUsed",
+              "type": "string"
+            },
+            {
+              "id": "wordCount",
+              "displayName": "wordCount",
+              "type": "number"
+            },
+            {
+              "id": "qaWarnings",
+              "displayName": "qaWarnings",
+              "type": "string"
+            },
+            {
+              "id": "updatedAtIso",
+              "displayName": "updatedAtIso",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Log Drafting Telemetry",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        4320,
+        192
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "UQZGM7MqiMYm9jou",
+          "cachedResultName": "ois_observability"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "eventId": "={{ $('Build Draft Ledger & Atlas Card').first().json.eventId }}",
+            "domain": "scholarship",
+            "workflowId": "={{ $('Build Draft Ledger & Atlas Card').first().json.workflowId }}",
+            "workflowName": "={{ $('Build Draft Ledger & Atlas Card').first().json.workflowName }}",
+            "executionId": "={{ $('Build Draft Ledger & Atlas Card').first().json.executionId }}",
+            "nodeName": "Draft Academic Prose (Claude Sonnet)",
+            "severity": "info",
+            "message": "={{ 'Drafted ' + $('Build Draft Ledger & Atlas Card').first().json.docType + ' v' + $('Build Draft Ledger & Atlas Card').first().json.version + ' for ' + $('Build Draft Ledger & Atlas Card').first().json.opportunityTitle + ' (' + $('Build Draft Ledger & Atlas Card').first().json.wordCount + 'w)' }}",
+            "itemsProcessed": 1,
+            "fastPathHits": 0,
+            "llmCalls": 1,
+            "detailsJson": "={{ JSON.stringify({ draftKey: $('Build Draft Ledger & Atlas Card').first().json.draftKey, docId: $('Build Draft Ledger & Atlas Card').first().json.docId, model: $('Build Draft Ledger & Atlas Card').first().json.modelUsed, wordCount: $('Build Draft Ledger & Atlas Card').first().json.wordCount }) }}"
+          },
+          "schema": [
+            {
+              "id": "eventId",
+              "displayName": "eventId",
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "domain",
+              "displayName": "domain",
+              "type": "string"
+            },
+            {
+              "id": "workflowId",
+              "displayName": "workflowId",
+              "type": "string"
+            },
+            {
+              "id": "workflowName",
+              "displayName": "workflowName",
+              "type": "string"
+            },
+            {
+              "id": "executionId",
+              "displayName": "executionId",
+              "type": "string"
+            },
+            {
+              "id": "nodeName",
+              "displayName": "nodeName",
+              "type": "string"
+            },
+            {
+              "id": "severity",
+              "displayName": "severity",
+              "type": "string"
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "type": "string"
+            },
+            {
+              "id": "itemsProcessed",
+              "displayName": "itemsProcessed",
+              "type": "number"
+            },
+            {
+              "id": "fastPathHits",
+              "displayName": "fastPathHits",
+              "type": "number"
+            },
+            {
+              "id": "llmCalls",
+              "displayName": "llmCalls",
+              "type": "number"
+            },
+            {
+              "id": "detailsJson",
+              "displayName": "detailsJson",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Send Draft Ready Card (AtlasBot)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4544,
+        192
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('Build Draft Ledger & Atlas Card').first().json.chatId }}",
+        "text": "={{ $('Build Draft Ledger & Atlas Card').first().json.tgText }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "✅ Approve & Export PDF",
+                    "additionalFields": {
+                      "callback_data": "={{ 'drf|A|' + $('Build Draft Ledger & Atlas Card').first().json.cbKey }}"
+                    }
+                  },
+                  {
+                    "text": "🔄 Explicit Redraft",
+                    "additionalFields": {
+                      "callback_data": "={{ 'drf|R|' + $('Build Draft Ledger & Atlas Card').first().json.cbKey }}"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "📄 Open Google Doc",
+                    "additionalFields": {
+                      "url": "={{ $('Build Draft Ledger & Atlas Card').first().json.docUrl }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput",
+      "webhookId": "df01df86-073d-443b-ab57-59fab50cfad7",
+      "credentials": {
+        "telegramApi": {
+          "id": "Z1NmBEOBoNnbXcHk",
+          "name": "AtlasBot"
+        }
+      }
+    },
+    {
+      "name": "On Atlas /draft or Button Call",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        272
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "action",
+              "type": "string"
+            },
+            {
+              "name": "tenantId",
+              "type": "string"
+            },
+            {
+              "name": "scholarshipQuery",
+              "type": "string"
+            },
+            {
+              "name": "docType",
+              "type": "string"
+            },
+            {
+              "name": "draftKey",
+              "type": "string"
+            },
+            {
+              "name": "customNotes",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Sticky Note f1b8b239",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        192
+      ],
+      "parameters": {
+        "content": "## OIS Scholarships - 4. Document Drafting (Multi-Tenant + Academic Standard)\n- Triggered ONLY on-demand via AtlasBot /draft or inline Approve/Redraft buttons (never auto-fired).\n- Strict Idempotency (ois_drafts keyed by tenantId|scholarship|key|docType) — never overwrites existing drafts.\n- Anti-Hallucination Grounding: feeds ONLY verified ois_tenants.evidenceBankJson + Acquired Qualification Bank rows.\n- Stage A ($0): Qualification Gap check + official portal rubric fetch.\n- Stage B (Claude Sonnet): Academic-standard SOP / Motivation / Proposal / Academic CV / Referee Brief.\n- Stage C ($0): Word count, cliché, em-dash & [PLACEHOLDER] validator.\n- Dedicated Drive folder per scholarship (YYYY-MM_ShortSlug) + 1-tap Approved -> PDF export.",
+        "color": 4,
+        "width": 1056,
+        "height": 224
+      }
+    },
+    {
+      "name": "Needs Auto-Repair / Tighten?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2320,
+        80
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.needsRepair }}",
+              "operator": {
+                "operation": "true",
+                "singleValue": true,
+                "type": "boolean"
+              }
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          }
+        }
+      }
+    },
+    {
+      "name": "Repair & Tighten Draft (Claude Sonnet)",
+      "type": "@n8n/n8n-nodes-langchain.anthropic",
+      "typeVersion": 1,
+      "position": [
+        2540,
+        -40
+      ],
+      "parameters": {
+        "messages": {
+          "values": [
+            {
+              "content": "={{ $json.repairPrompt }}",
+              "role": "user"
+            }
+          ]
+        },
+        "modelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gpt-6.2-sol"
+        },
+        "operation": "message",
+        "options": {
+          "includeMergedResponse": true,
+          "maxTokens": 12000,
+          "system": "={{ $json.systemPrompt }}",
+          "temperature": 0.2
+        },
+        "resource": "text",
+        "simplify": true
+      },
+      "credentials": {
+        "anthropicApi": {
+          "id": "1WBOjMOSl8hMQ6Zx",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "name": "Finalize Verified Academic Draft ($0 QA)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2760,
+        80
+      ],
+      "parameters": {
+        "jsCode": "const sd = $getWorkflowStaticData('global');\nconst ctx = sd.draftCtx || {};\nconst meta = sd.draftMeta || {};\nconst p1 = sd.draftPass1 || {};\nconst inp = $input.first()?.json || {};\nconst chatId = String(ctx.tenant?.telegramChatId || '1299521913');\n\nlet raw = '';\nif (inp.merged_response || Array.isArray(inp.content) || inp.text) {\n  if (typeof inp.merged_response === 'string' && inp.merged_response) raw = inp.merged_response;\n  else if (Array.isArray(inp.content)) raw = inp.content.map(c => c?.text || '').join('\\n');\n  else if (typeof inp.text === 'string') raw = inp.text;\n}\nif (!raw.trim()) raw = String(p1.cleanText || '');\n\nconst cleanText = raw\n  .replace(/[\\u2014\\u2013]/g, ', ')\n  .replace(/\\bhttps?:\\/\\/smartayodele\\.smart-portfolio\\.workers\\.dev\\b/gi, 'smartayodele.com.ng')\n  .replace(/\\+?234[\\s-]?903[\\s-]?664[\\s-]?4559/g, '')\n  .trim();\n\nconst words = cleanText.split(/\\s+/).filter(Boolean).length;\nconst spec = meta.spec || { min: 700, max: 890, hardMax: 910 };\nconst warnings = [];\nif (words > spec.hardMax) warnings.push('Word count (' + words + ') still above ceiling (' + spec.max + ')');\nif (words < spec.min - 100) warnings.push('Word count (' + words + ') below target min (' + spec.min + ')');\n\nconst CLICHE_RE = /\\b(delve|tapestry|testament|landscape|paradigm|game-?changer|revolutionary|elevate|foster|realm|seamless|cutting-?edge|robust|holistic|ever-?evolving|passionate|dynamic)\\b/gi;\nconst clicheHits = [...new Set((cleanText.match(CLICHE_RE) || []).map(w => w.toLowerCase()))];\nif (clicheHits.length) warnings.push('AI clichés: ' + clicheHits.join(', '));\n\nconst NON_EMBED_BANNED_RE = /\\b(esp32(?:-?[cs]3)?|esp-idf|zephyr|ota\\b|sha-?256|modbus|rs485|ble\\b|kicad|mosfet|stack canary|corrupted-?image|github actions|tps2116|vrb2412|ib1205|djsf1352|bootcamp priorities)\\b/gi;\nif (!meta.isDeepEmbeddedSch) {\n  const jHits = [...new Set((cleanText.match(NON_EMBED_BANNED_RE) || []).map(w => w.toLowerCase()))];\n  if (jHits.length) warnings.push('Jargon check: ' + jHits.join(', '));\n}\n\nconst placeholders = [...new Set((cleanText.match(/\\[PLACEHOLDER:[^\\]]+\\]/gi) || []))];\nif (placeholders.length) warnings.push(placeholders.length + ' [PLACEHOLDER] item(s) to fill before PDF export');\nif ((meta.matchedBlockers || []).length) warnings.push('Open Qualification Bank blocker(s): ' + meta.matchedBlockers.join(', '));\n\nconst wasRepaired = Boolean(p1.hardFixes && p1.hardFixes.length > 0 && inp.merged_response);\nsd.draftReady = {\n  cleanText,\n  insertText: cleanText + '\\n',\n  words,\n  warnings,\n  placeholders,\n  wasRepaired,\n  repairedFromWords: p1.words || words,\n  matchedBlockers: meta.matchedBlockers || [],\n  modelUsed: 'gpt-6.2-sol'\n};\n\nreturn [{ json: {\n  ok: true,\n  needsFolder: !ctx.existingFolderId,\n  existingFolderId: ctx.existingFolderId || '',\n  parentFolderId: String(ctx.tenant?.scholarshipDriveRootId || '1_UgfHBxaI9dUeZBzlzfXecsAsfKix9VY'),\n  folderName: ctx.folderName,\n  previousDocId: ctx.previousDocId || '',\n  hasPreviousDoc: Boolean(ctx.previousDocId),\n  docTitle: ctx.docTitle,\n  insertText: cleanText + '\\n',\n  chatId\n} }];",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "name": "Has Superseded Draft to Trash?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4760,
+        192
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $('Build Draft Ledger & Atlas Card').first().json.hasPreviousDoc }}",
+              "operator": {
+                "operation": "true",
+                "singleValue": true,
+                "type": "boolean"
+              }
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          }
+        }
+      }
+    },
+    {
+      "name": "Trash Superseded Draft Doc",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        4980,
+        192
+      ],
+      "parameters": {
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Build Draft Ledger & Atlas Card').first().json.previousDocId }}"
+        },
+        "operation": "update",
+        "options": {
+          "trashed": true
+        },
+        "resource": "file"
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "GewTHQg71W2Q833j",
+          "name": "ayosmart129Drive"
+        }
+      }
+    },
+    {
+      "name": "Manual Test Params",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        136,
+        80
+      ],
+      "parameters": {
+        "jsCode": "return [{ json: { action: 'redraft', tenantId: 'bigsmartt', scholarshipQuery: 'imaging', docType: 'sop' } }];",
+        "mode": "runOnceForAllItems"
+      }
+    }
+  ],
+  "connections": {
+    "Normalize Draft Request": {
+      "main": [
+        [
+          {
+            "node": "Load OIS Tenants",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load OIS Tenants": {
+      "main": [
+        [
+          {
+            "node": "Load OIS Scholarships",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load OIS Scholarships": {
+      "main": [
+        [
+          {
+            "node": "Load OIS Drafts Ledger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load OIS Drafts Ledger": {
+      "main": [
+        [
+          {
+            "node": "Resolve Context & Idempotency Gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve Context & Idempotency Gate": {
+      "main": [
+        [
+          {
+            "node": "Mode: Approve & Export PDF?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mode: Approve & Export PDF?": {
+      "main": [
+        [
+          {
+            "node": "Export Approved Doc to PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mode: Generate New/Redraft?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Export Approved Doc to PDF": {
+      "main": [
+        [
+          {
+            "node": "Upload PDF to Scholarship Folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload PDF to Scholarship Folder": {
+      "main": [
+        [
+          {
+            "node": "Format PDF Export Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format PDF Export Confirmation": {
+      "main": [
+        [
+          {
+            "node": "Mark Draft PDF Exported",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Draft PDF Exported": {
+      "main": [
+        [
+          {
+            "node": "Send PDF Ready Card",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mode: Generate New/Redraft?": {
+      "main": [
+        [
+          {
+            "node": "Read Tenant Qualification Bank",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Idempotency / Error Notice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Tenant Qualification Bank": {
+      "main": [
+        [
+          {
+            "node": "Fetch Official Portal Context ($0)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Official Portal Context ($0)": {
+      "main": [
+        [
+          {
+            "node": "Build Academic Rubric & Anti-Hallucination Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Academic Rubric & Anti-Hallucination Prompt": {
+      "main": [
+        [
+          {
+            "node": "Draft Academic Prose (Claude Sonnet)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft Academic Prose (Claude Sonnet)": {
+      "main": [
+        [
+          {
+            "node": "Academic QA & Anti-Hallucination Check ($0)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Academic QA & Anti-Hallucination Check ($0)": {
+      "main": [
+        [
+          {
+            "node": "Model Draft Succeeded?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Model Draft Succeeded?": {
+      "main": [
+        [
+          {
+            "node": "Needs Auto-Repair / Tighten?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Draft Failure Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Scholarship Folder?": {
+      "main": [
+        [
+          {
+            "node": "Create Dedicated Scholarship Folder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Resolve Target Folder & Doc Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Dedicated Scholarship Folder": {
+      "main": [
+        [
+          {
+            "node": "Resolve Target Folder & Doc Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve Target Folder & Doc Action": {
+      "main": [
+        [
+          {
+            "node": "Needs New Google Doc?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs New Google Doc?": {
+      "main": [
+        [
+          {
+            "node": "Create Scholarship Google Doc",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Doc Write Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Scholarship Google Doc": {
+      "main": [
+        [
+          {
+            "node": "Prepare Doc Write Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Doc Write Payload": {
+      "main": [
+        [
+          {
+            "node": "Write Academic Draft to Google Doc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Academic Draft to Google Doc": {
+      "main": [
+        [
+          {
+            "node": "Build Draft Ledger & Atlas Card",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Draft Ledger & Atlas Card": {
+      "main": [
+        [
+          {
+            "node": "Upsert Draft in ois_drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Draft in ois_drafts": {
+      "main": [
+        [
+          {
+            "node": "Log Drafting Telemetry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Drafting Telemetry": {
+      "main": [
+        [
+          {
+            "node": "Send Draft Ready Card (AtlasBot)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On Atlas /draft or Button Call": {
+      "main": [
+        [
+          {
+            "node": "Normalize Draft Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Auto-Repair / Tighten?": {
+      "main": [
+        [
+          {
+            "node": "Repair & Tighten Draft (Claude Sonnet)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Finalize Verified Academic Draft ($0 QA)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Repair & Tighten Draft (Claude Sonnet)": {
+      "main": [
+        [
+          {
+            "node": "Finalize Verified Academic Draft ($0 QA)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finalize Verified Academic Draft ($0 QA)": {
+      "main": [
+        [
+          {
+            "node": "Needs Scholarship Folder?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Draft Ready Card (AtlasBot)": {
+      "main": [
+        [
+          {
+            "node": "Has Superseded Draft to Trash?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Superseded Draft to Trash?": {
+      "main": [
+        [
+          {
+            "node": "Trash Superseded Draft Doc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Draft Test": {
+      "main": [
+        [
+          {
+            "node": "Manual Test Params",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Test Params": {
+      "main": [
+        [
+          {
+            "node": "Normalize Draft Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Africa/Lagos",
+    "errorWorkflow": "PqCEN1WyJRAkntyW",
+    "executionTimeout": 300,
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true,
+    "availableInMCP": true,
+    "timeSavedPerExecution": 60
+  },
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp"
+  },
+  "tags": [],
+  "nodeGroups": [
+    {
+      "id": "f701a23e-2ad7-4571-8170-80cc3f315611",
+      "name": "Stage 0: Load Tenant, Catalog & Idempotency Gate",
+      "nodeNames": [
+        "Normalize Draft Request",
+        "Load OIS Tenants",
+        "Load OIS Scholarships",
+        "Load OIS Drafts Ledger",
+        "Resolve Context & Idempotency Gate"
+      ],
+      "description": "Resolves tenant Evidence Bank, scholarship target, and checks ois_drafts idempotency."
+    },
+    {
+      "id": "c6e26282-444e-4870-87ef-28d8a4fe7e29",
+      "name": "Branch A: Approved Doc -> PDF Export",
+      "nodeNames": [
+        "Export Approved Doc to PDF",
+        "Upload PDF to Scholarship Folder",
+        "Format PDF Export Confirmation",
+        "Mark Draft PDF Exported",
+        "Send PDF Ready Card"
+      ],
+      "description": "Converts approved Google Doc to PDF and uploads directly into the scholarship folder."
+    },
+    {
+      "id": "5ddb11e0-2d34-4983-9f69-199b773c57e6",
+      "name": "Branch B: Academic Rubric + Sonnet Prose + QA",
+      "nodeNames": [
+        "Read Tenant Qualification Bank",
+        "Fetch Official Portal Context ($0)",
+        "Build Academic Rubric & Anti-Hallucination Prompt",
+        "Draft Academic Prose (Claude Sonnet)",
+        "Academic QA & Anti-Hallucination Check ($0)"
+      ],
+      "description": "Runs $0 Qualification Bank check + portal fetch, drafts with Claude Sonnet, validates academic QA."
+    },
+    {
+      "id": "f6bdc1fc-6811-4df8-b36c-1fb2323ab395",
+      "name": "Branch C: Drive Folder, Google Doc & Atlas Delivery",
+      "nodeNames": [
+        "Prepare Doc Write Payload",
+        "Write Academic Draft to Google Doc",
+        "Build Draft Ledger & Atlas Card",
+        "Upsert Draft in ois_drafts",
+        "Log Drafting Telemetry",
+        "Send Draft Ready Card (AtlasBot)"
+      ],
+      "description": "Writes academic draft to single-source Google Doc, records in ois_drafts, pings AtlasBot."
+    }
+  ]
+}

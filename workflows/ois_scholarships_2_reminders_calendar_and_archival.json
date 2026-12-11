@@ -1,0 +1,1824 @@
+{
+  "name": "OIS Scholarships - 2. Reminders, Calendar & Archival",
+  "description": "100% deterministic ($0) sequential Scholarship Sync: reconciles manual Sheet edits, safely archives expired unapplied rows (protecting Submitted/Interview/Accepted/Rejected), hash-gated Calendar sync, and dual-channel Gmail + AtlasBot reminders.",
+  "nodes": [
+    {
+      "name": "Manual Sync & Remind Run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Read Active Sheet1 Rows",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        272,
+        224
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1kcvjyGnvpDDgvnTSDPb8uyd_cW8vm5J1JH6fyxjiRqA",
+          "cachedResultName": "Ayodele Scholarship Tracker"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Sheet1"
+        },
+        "options": {}
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "vBYGqwZZrVR1UbAV",
+          "name": "ayosmart129Sheets"
+        }
+      }
+    },
+    {
+      "name": "Read OIS Scholarships Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        496,
+        224
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "IQltA3Y3aDA1AFgT",
+          "cachedResultName": "ois_scholarships"
+        },
+        "returnAll": true
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "alwaysOutputData": true
+    },
+    {
+      "name": "Reconcile State & Plan Stages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        224
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const now = new Date();\nconst todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);\nconst todayMs = Date.parse(todayIso + 'T00:00:00Z');\nconst TIERS_ASC = [1, 3, 7, 14, 30];\nconst PROTECTED_ARCHIVE = new Set(['submitted', 'interview stage', 'accepted', 'rejected']);\nconst STOP_REMIND = new Set(['submitted', 'interview stage', 'accepted', 'rejected']);\nconst STOP_CAL = new Set(['accepted', 'rejected']);\nconst SHEET_FALLBACK_URL = 'https://docs.google.com/spreadsheets/d/1kcvjyGnvpDDgvnTSDPb8uyd_cW8vm5J1JH6fyxjiRqA/edit';\n\nconst HARSH_MOTIVATIONS = [\n  'Most people quit because they wait to feel ready instead of shipping an imperfect draft. The result? Another year trapped in the same ceiling, and the people counting on you keep waiting for the breakthrough you already had the talent to win.',\n  'People quit right before the finish line because forms feel boring and rejection stings. When you quit, you do not just lose a scholarship - you hand your future seat to someone half as capable and force your family to keep carrying the weight you swore you would lift.',\n  'Quitting rarely looks dramatic - it looks like leaving a 5-day deadline at \"Not Started\" until the portal locks. Every missed deadline taxes your future self and keeps the people you love stuck watching your potential stay on paper.',\n  'People quit because short-term comfort feels cheaper than 2 hours of focused discomfort. The real bill shows up 12 months later when nothing changed for you or the people depending on your rise. Open the portal now.'\n];\n\nconst FRIENDLY_NUDGES = [\n  'BigSmartt, you have solid runway here. Lock down the requirements and referees early so you cruise into submission.',\n  'BigSmartt, good window ahead. Knock out the first 20% today (portal account + referee ping) and let compounding do the rest.',\n  'BigSmartt, high-leverage move: prep the base docs once and reuse across your top targets.'\n];\n\nfunction pickDeterministic(arr, seed) {\n  let h = 0;\n  for (let i = 0; i < seed.length; i++) h = ((h * 31) + seed.charCodeAt(i)) >>> 0;\n  return arr[h % arr.length];\n}\n\nconst sheetRows = $('Read Active Sheet1 Rows').all().map(i => i.json || {}).filter(r => r && (r['Scholarship ID'] || r.Programme));\nconst tableRows = $('Read OIS Scholarships Table').all().map(i => i.json || {}).filter(r => r && r.scholarshipKey);\nconst tableByKey = new Map();\nfor (const tr of tableRows) tableByKey.set(String(tr.scholarshipKey).toLowerCase(), tr);\n\nconst MONTHS = { jan:'01',january:'01',feb:'02',february:'02',mar:'03',march:'03',apr:'04',april:'04',may:'05',jun:'06',june:'06',jul:'07',july:'07',aug:'08',august:'08',sep:'09',sept:'09',september:'09',oct:'10',october:'10',nov:'11',november:'11',dec:'12',december:'12' };\nfunction isoDate(val) {\n  if (val == null || val === '') return '';\n  if (typeof val === 'number' && val > 20000) return new Date(Date.UTC(1899, 11, 30) + val * 86400000).toISOString().slice(0, 10);\n  const s = String(val).replace(/(\\d+)(?:st|nd|rd|th)/gi, '$1').trim();\n  if (!s || /not specified|varies|rolling|no fixed/i.test(s)) return '';\n  if (/^\\d{5}(\\.\\d+)?$/.test(s)) return new Date(Date.UTC(1899, 11, 30) + Number(s) * 86400000).toISOString().slice(0, 10);\n  let m = s.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);\n  if (m) return m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0');\n  const mRe = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';\n  m = s.match(new RegExp('\\\\b(' + mRe + ')\\\\s+(\\\\d{1,2}),?\\\\s+(\\\\d{4})\\\\b', 'i'));\n  if (m && MONTHS[m[1].toLowerCase()]) return m[3] + '-' + MONTHS[m[1].toLowerCase()] + '-' + m[2].padStart(2, '0');\n  m = s.match(new RegExp('\\\\b(\\\\d{1,2})\\\\s+(' + mRe + '),?\\\\s+(\\\\d{4})\\\\b', 'i'));\n  if (m && MONTHS[m[2].toLowerCase()]) return m[3] + '-' + MONTHS[m[2].toLowerCase()] + '-' + m[1].padStart(2, '0');\n  m = s.match(/^(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{4})$/);\n  if (m) return m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');\n  return '';\n}\n\nfunction sha256Hex(ascii) {\n  const utf8 = unescape(encodeURIComponent(String(ascii || '')));\n  const K = [\n    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,\n    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,\n    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,\n    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,\n    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,\n    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,\n    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,\n    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2\n  ];\n  const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];\n  const bytes = [];\n  for (let i = 0; i < utf8.length; i++) bytes.push(utf8.charCodeAt(i));\n  const bitLen = bytes.length * 8;\n  bytes.push(0x80);\n  while ((bytes.length % 64) !== 56) bytes.push(0);\n  const hi = Math.floor(bitLen / 4294967296);\n  const lo = bitLen >>> 0;\n  bytes.push((hi >>> 24) & 255, (hi >>> 16) & 255, (hi >>> 8) & 255, hi & 255);\n  bytes.push((lo >>> 24) & 255, (lo >>> 16) & 255, (lo >>> 8) & 255, lo & 255);\n  const rotr = (n, x) => (x >>> n) | (x << (32 - n));\n  const W = new Array(64);\n  for (let i = 0; i < bytes.length; i += 64) {\n    for (let t = 0; t < 16; t++) {\n      W[t] = ((bytes[i + t*4] << 24) | (bytes[i + t*4 + 1] << 16) | (bytes[i + t*4 + 2] << 8) | bytes[i + t*4 + 3]) >>> 0;\n    }\n    for (let t = 16; t < 64; t++) {\n      const s0 = rotr(7, W[t-15]) ^ rotr(18, W[t-15]) ^ (W[t-15] >>> 3);\n      const s1 = rotr(17, W[t-2]) ^ rotr(19, W[t-2]) ^ (W[t-2] >>> 10);\n      W[t] = (W[t-16] + s0 + W[t-7] + s1) >>> 0;\n    }\n    let a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];\n    for (let t = 0; t < 64; t++) {\n      const S1 = rotr(6, e) ^ rotr(11, e) ^ rotr(25, e);\n      const ch = (e & f) ^ ((~e) & g);\n      const t1 = (h + S1 + ch + K[t] + W[t]) >>> 0;\n      const S0 = rotr(2, a) ^ rotr(13, a) ^ rotr(22, a);\n      const maj = (a & b) ^ (a & c) ^ (b & c);\n      const t2 = (S0 + maj) >>> 0;\n      h=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0;\n    }\n    H[0]=(H[0]+a)>>>0; H[1]=(H[1]+b)>>>0; H[2]=(H[2]+c)>>>0; H[3]=(H[3]+d)>>>0;\n    H[4]=(H[4]+e)>>>0; H[5]=(H[5]+f)>>>0; H[6]=(H[6]+g)>>>0; H[7]=(H[7]+h)>>>0;\n  }\n  return 'sha256_' + H.map(v => v.toString(16).padStart(8, '0')).join('');\n}\n\nfunction escHtml(v) {\n  return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;').replace(/'/g, '&#39;');\n}\n\nconst statusSyncs = [];\nconst archiveQueue = [];\nconst calendarQueue = [];\nconst reminderQueue = [];\nlet calSkippedUnchanged = 0;\n\nfor (const row of sheetRows) {\n  const key = String(row['Scholarship ID'] || '').trim().toLowerCase();\n  const programme = String(row.Programme || '').trim();\n  if (!key || !programme) continue;\n  const tr = tableByKey.get(key) || {};\n  const status = String(row.Status || 'Not Started').trim() || 'Not Started';\n  const statusLow = status.toLowerCase();\n  const deadlineIso = isoDate(row.Deadline);\n  const officialUrl = String(row['Link URL'] || tr.officialUrl || '').trim();\n  const sourceUrl = String(row['Source URL'] || tr.sourceUrl || '').trim();\n  const sheetEventId = String(row['Event ID'] || tr.calendarEventId || '').trim();\n  const sheetLastRem = isoDate(row['Last Reminder']) || String(tr.lastReminderDate || '');\n  const rowNumber = Number(row.row_number || 0);\n  const refereesContacted = String(row['Referees Contacted'] || 'No').trim();\n\n  if (tr.scholarshipKey && (status !== String(tr.status || '') || (deadlineIso && deadlineIso !== String(tr.deadlineIso || '')) || String(row.Notes || '') !== String(tr.notes || ''))) {\n    statusSyncs.push({\n      scholarshipKey: key,\n      status,\n      deadlineIso: deadlineIso || String(tr.deadlineIso || 'Not Specified'),\n      notes: String(row.Notes || '')\n    });\n  }\n\n  const dayDiff = deadlineIso ? Math.round((Date.parse(deadlineIso + 'T00:00:00Z') - todayMs) / 86400000) : null;\n\n  if (dayDiff !== null && dayDiff < 0 && !PROTECTED_ARCHIVE.has(statusLow) && rowNumber >= 2) {\n    archiveQueue.push({\n      rowNumber,\n      scholarshipKey: key,\n      Programme: programme,\n      University: String(row.University || ''),\n      Country: String(row.Country || ''),\n      Field: String(row.Field || ''),\n      'Funding Type': String(row['Funding Type'] || ''),\n      Benefits: String(row.Benefits || ''),\n      'Degree Level': String(row['Degree Level'] || ''),\n      'Eligibility Notes': String(row['Eligibility Notes'] || ''),\n      'Documents Required': String(row['Documents Required'] || ''),\n      Deadline: deadlineIso,\n      Status: status,\n      'Date Applied': String(row['Date Applied'] || ''),\n      'Referees Contacted': refereesContacted,\n      Priority: 'Expired',\n      Link: officialUrl ? '=HYPERLINK(\"' + officialUrl.replace(/\"/g, '\"\"') + '\", \"Apply\")' : '',\n      'Link URL': officialUrl,\n      'Last Reminder': sheetLastRem,\n      'Event ID': sheetEventId,\n      'Days Left': String(dayDiff),\n      Relevance: row.Relevance != null ? String(row.Relevance) : '',\n      Notes: String(row.Notes || ''),\n      'Scholarship ID': key,\n      'Source URL': sourceUrl,\n      'Archived Date': todayIso,\n      'Archive Reason': 'Deadline passed (' + Math.abs(dayDiff) + 'd overdue, unapplied)'\n    });\n    continue;\n  }\n\n  if (deadlineIso && dayDiff !== null && dayDiff >= 0 && !STOP_CAL.has(statusLow)) {\n    const endIso = new Date(Date.parse(deadlineIso + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10);\n    const calSummary = '[Scholarship Deadline] ' + programme;\n    const calDesc = [\n      'Scholarship: ' + programme,\n      'University: ' + String(row.University || 'See portal'),\n      'Country: ' + String(row.Country || ''),\n      'Funding: ' + String(row['Funding Type'] || ''),\n      'Deadline: ' + deadlineIso,\n      'Status: ' + status,\n      'Fit Score: ' + String(row.Relevance ?? ''),\n      officialUrl ? 'Official Apply Portal: ' + officialUrl : '',\n      sourceUrl ? 'Source Listing: ' + sourceUrl : ''\n    ].filter(Boolean).join('\\n');\n    const syncHash = sha256Hex([calSummary, deadlineIso, status, officialUrl].join('|'));\n    if (!sheetEventId) {\n      calendarQueue.push({\n        calAction: 'create',\n        scholarshipKey: key,\n        programme,\n        deadlineIso,\n        endIso,\n        calSummary,\n        calDesc,\n        calendarEventId: '',\n        calendarSyncHash: syncHash\n      });\n    } else if (syncHash !== String(tr.calendarSyncHash || '')) {\n      calendarQueue.push({\n        calAction: 'update',\n        scholarshipKey: key,\n        programme,\n        deadlineIso,\n        endIso,\n        calSummary,\n        calDesc,\n        calendarEventId: sheetEventId,\n        calendarSyncHash: syncHash\n      });\n    } else {\n      calSkippedUnchanged++;\n    }\n  }\n\n  // Tier-crossing logic: never miss a 7d/3d/1d alert if discovered mid-window or after a skipped day\n  const crossedTier = (dayDiff !== null && dayDiff >= 0) ? TIERS_ASC.find(t => dayDiff <= t) : null;\n  if (crossedTier !== null && crossedTier !== undefined && !STOP_REMIND.has(statusLow)) {\n    const prevTierNum = parseInt(String(tr.lastReminderTier || ''), 10);\n    const shouldFire = sheetLastRem !== todayIso && (isNaN(prevTierNum) || crossedTier < prevTierNum);\n    if (shouldFire) {\n      const tierStr = String(crossedTier);\n      const daysLabel = dayDiff === 0 ? 'DUE TODAY' : (dayDiff === 1 ? '1 DAY LEFT' : (dayDiff + ' days left'));\n      const urgencyEmoji = dayDiff <= 3 ? '🔴' : (dayDiff <= 7 ? '🟠' : (dayDiff <= 14 ? '🟡' : '🟢'));\n      const portalUrl = /^https?:\\/\\//i.test(officialUrl) ? officialUrl : (/^https?:\\/\\//i.test(sourceUrl) ? sourceUrl : SHEET_FALLBACK_URL);\n      const cbKey = key.slice(0, 54);\n      const isLagging = (dayDiff <= 7 && statusLow === 'not started') || (dayDiff <= 3) || (dayDiff <= 14 && refereesContacted.toLowerCase() === 'no');\n      const headerLine = isLagging\n        ? (urgencyEmoji + ' <b>WAKE UP, BigSmartt - ' + escHtml(daysLabel) + '!</b>')\n        : (urgencyEmoji + ' <b>Hey BigSmartt - Scholarship Deadline (' + escHtml(daysLabel) + ')</b>');\n      const calloutLine = isLagging\n        ? ('⚡ <b>Reality Check:</b> Still <i>' + escHtml(status) + '</i>' + (refereesContacted.toLowerCase() === 'no' ? ' &amp; Referees NOT contacted' : '') + ' with <b>' + escHtml(daysLabel) + '</b>. ' + escHtml(pickDeterministic(HARSH_MOTIVATIONS, key + todayIso)))\n        : ('💪 ' + escHtml(pickDeterministic(FRIENDLY_NUDGES, key + todayIso)));\n\n      const tgText = [\n        headerLine,\n        '<b>' + escHtml(programme) + '</b>',\n        '🏛 ' + escHtml(row.University || 'See portal') + (row.Country ? ' (' + escHtml(row.Country) + ')' : ''),\n        '💰 ' + escHtml(row['Funding Type'] || 'Funding') + (row.Relevance != null && row.Relevance !== '' ? '  •  🎯 Fit: <b>' + escHtml(row.Relevance) + '</b>' : ''),\n        '📅 Deadline: <code>' + escHtml(deadlineIso) + '</code>  •  Status: <i>' + escHtml(status) + '</i>',\n        row['Documents Required'] ? '📄 Docs: ' + escHtml(String(row['Documents Required']).slice(0, 140)) : '',\n        '',\n        calloutLine,\n        '',\n        '👇 Open the portal and move this forward right now:'\n      ].filter(Boolean).join('\\n');\n\n      reminderQueue.push({\n        scholarshipKey: key,\n        cbKey,\n        programme,\n        university: String(row.University || 'See portal'),\n        country: String(row.Country || ''),\n        fundingType: String(row['Funding Type'] || 'Funding'),\n        relevance: row.Relevance != null ? String(row.Relevance) : 'N/A',\n        status,\n        deadlineIso,\n        dayDiff,\n        daysLabel,\n        urgencyEmoji,\n        tierStr,\n        todayIso,\n        officialUrl: portalUrl,\n        isLagging,\n        tgText\n      });\n    }\n  }\n}\n\narchiveQueue.sort((a, b) => b.rowNumber - a.rowNumber);\nreminderQueue.sort((a, b) => (a.dayDiff - b.dayDiff) || (Number(b.relevance || 0) - Number(a.relevance || 0)));\n\n// RTOS anti-bombardment: send max 3 individual Telegram cards per run (most urgent first); all due items still go into 1 consolidated Gmail digest\nconst telegramReminderQueue = reminderQueue.slice(0, 3);\n\nconst sd = $getWorkflowStaticData('global');\nsd.syncPlan = {\n  todayIso,\n  statusSyncs,\n  archiveQueue,\n  calendarQueue,\n  reminderQueue,\n  telegramReminderQueue,\n  stats: {\n    activeRowsScanned: sheetRows.length,\n    statusSynced: statusSyncs.length,\n    archivedCount: archiveQueue.length,\n    calCreated: calendarQueue.filter(c => c.calAction === 'create').length,\n    calUpdated: calendarQueue.filter(c => c.calAction === 'update').length,\n    calSkippedUnchanged,\n    remindersSent: reminderQueue.length,\n    telegramCardsSent: telegramReminderQueue.length\n  }\n};\n\nreturn [{\n  json: {\n    hasStatusSyncs: statusSyncs.length > 0,\n    hasArchives: archiveQueue.length > 0,\n    hasCalendarOps: calendarQueue.length > 0,\n    hasReminders: reminderQueue.length > 0,\n    stats: sd.syncPlan.stats\n  }\n}];"
+      },
+      "executeOnce": true
+    },
+    {
+      "name": "Emit Status Sync Batch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        752,
+        96
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const sd = $getWorkflowStaticData('global');\nconst list = sd.syncPlan?.statusSyncs || [];\nif (!list.length) return [{ json: { _skip: true } }];\nreturn list.map(x => ({ json: { _skip: false, ...x } }));"
+      },
+      "executeOnce": true
+    },
+    {
+      "name": "Has Status Syncs?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        976,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json._skip }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "name": "Sync Manual Status to Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1200,
+        32
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "IQltA3Y3aDA1AFgT",
+          "cachedResultName": "ois_scholarships"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "scholarshipKey",
+              "condition": "eq",
+              "keyValue": "={{ $json.scholarshipKey }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "={{ $json.status }}",
+            "deadlineIso": "={{ $json.deadlineIso }}",
+            "notes": "={{ $json.notes }}"
+          },
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "type": "string"
+            },
+            {
+              "id": "deadlineIso",
+              "displayName": "deadlineIso",
+              "type": "string"
+            },
+            {
+              "id": "notes",
+              "displayName": "notes",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Emit Archive Queue (Desc)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1424,
+        96
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const sd = $getWorkflowStaticData('global');\nconst list = sd.syncPlan?.archiveQueue || [];\nif (!list.length) return [{ json: { _skip: true } }];\nreturn list.map(x => ({ json: { _skip: false, ...x } }));"
+      },
+      "executeOnce": true
+    },
+    {
+      "name": "On Orchestrator Call",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        192
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "runId",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Has Expired Rows to Archive?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1648,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json._skip }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "name": "Emit Hash-Gated Calendar Queue",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        96
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const sd = $getWorkflowStaticData('global');\nconst list = sd.syncPlan?.calendarQueue || [];\nif (!list.length) return [{ json: { _skip: true } }];\nreturn list.map(x => ({ json: { _skip: false, ...x } }));"
+      },
+      "executeOnce": true
+    },
+    {
+      "name": "Append Row to Archived Tab",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1920,
+        224
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1kcvjyGnvpDDgvnTSDPb8uyd_cW8vm5J1JH6fyxjiRqA",
+          "cachedResultName": "Ayodele Scholarship Tracker"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Archived"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Programme": "={{ $json.Programme }}",
+            "University": "={{ $json.University }}",
+            "Country": "={{ $json.Country }}",
+            "Field": "={{ $json.Field }}",
+            "Funding Type": "={{ $json[\"Funding Type\"] }}",
+            "Benefits": "={{ $json.Benefits }}",
+            "Degree Level": "={{ $json[\"Degree Level\"] }}",
+            "Eligibility Notes": "={{ $json[\"Eligibility Notes\"] }}",
+            "Documents Required": "={{ $json[\"Documents Required\"] }}",
+            "Deadline": "={{ $json.Deadline }}",
+            "Status": "={{ $json.Status }}",
+            "Date Applied": "={{ $json[\"Date Applied\"] }}",
+            "Referees Contacted": "={{ $json[\"Referees Contacted\"] }}",
+            "Priority": "={{ $json.Priority }}",
+            "Link": "={{ $json.Link }}",
+            "Link URL": "={{ $json[\"Link URL\"] }}",
+            "Last Reminder": "={{ $json[\"Last Reminder\"] }}",
+            "Event ID": "={{ $json[\"Event ID\"] }}",
+            "Days Left": "={{ $json[\"Days Left\"] }}",
+            "Relevance": "={{ $json.Relevance }}",
+            "Notes": "={{ $json.Notes }}",
+            "Scholarship ID": "={{ $json[\"Scholarship ID\"] }}",
+            "Source URL": "={{ $json[\"Source URL\"] }}",
+            "Archived Date": "={{ $json[\"Archived Date\"] }}",
+            "Archive Reason": "={{ $json[\"Archive Reason\"] }}"
+          },
+          "schema": [
+            {
+              "id": "Programme",
+              "displayName": "Programme",
+              "type": "string"
+            },
+            {
+              "id": "University",
+              "displayName": "University",
+              "type": "string"
+            },
+            {
+              "id": "Country",
+              "displayName": "Country",
+              "type": "string"
+            },
+            {
+              "id": "Field",
+              "displayName": "Field",
+              "type": "string"
+            },
+            {
+              "id": "Funding Type",
+              "displayName": "Funding Type",
+              "type": "string"
+            },
+            {
+              "id": "Benefits",
+              "displayName": "Benefits",
+              "type": "string"
+            },
+            {
+              "id": "Degree Level",
+              "displayName": "Degree Level",
+              "type": "string"
+            },
+            {
+              "id": "Eligibility Notes",
+              "displayName": "Eligibility Notes",
+              "type": "string"
+            },
+            {
+              "id": "Documents Required",
+              "displayName": "Documents Required",
+              "type": "string"
+            },
+            {
+              "id": "Deadline",
+              "displayName": "Deadline",
+              "type": "string"
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "type": "string"
+            },
+            {
+              "id": "Date Applied",
+              "displayName": "Date Applied",
+              "type": "string"
+            },
+            {
+              "id": "Referees Contacted",
+              "displayName": "Referees Contacted",
+              "type": "string"
+            },
+            {
+              "id": "Priority",
+              "displayName": "Priority",
+              "type": "string"
+            },
+            {
+              "id": "Link",
+              "displayName": "Link",
+              "type": "string"
+            },
+            {
+              "id": "Link URL",
+              "displayName": "Link URL",
+              "type": "string"
+            },
+            {
+              "id": "Last Reminder",
+              "displayName": "Last Reminder",
+              "type": "string"
+            },
+            {
+              "id": "Event ID",
+              "displayName": "Event ID",
+              "type": "string"
+            },
+            {
+              "id": "Days Left",
+              "displayName": "Days Left",
+              "type": "string"
+            },
+            {
+              "id": "Relevance",
+              "displayName": "Relevance",
+              "type": "string"
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "type": "string"
+            },
+            {
+              "id": "Scholarship ID",
+              "displayName": "Scholarship ID",
+              "type": "string"
+            },
+            {
+              "id": "Source URL",
+              "displayName": "Source URL",
+              "type": "string"
+            },
+            {
+              "id": "Archived Date",
+              "displayName": "Archived Date",
+              "type": "string"
+            },
+            {
+              "id": "Archive Reason",
+              "displayName": "Archive Reason",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "vBYGqwZZrVR1UbAV",
+          "name": "ayosmart129Sheets"
+        }
+      }
+    },
+    {
+      "name": "Delete Archived Row from Sheet1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2144,
+        144
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "delete",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1kcvjyGnvpDDgvnTSDPb8uyd_cW8vm5J1JH6fyxjiRqA",
+          "cachedResultName": "Ayodele Scholarship Tracker"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Sheet1"
+        },
+        "toDelete": "rows",
+        "startIndex": "={{ $('Loop Archive Rows').item.json.rowNumber }}",
+        "numberToDelete": 1
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "vBYGqwZZrVR1UbAV",
+          "name": "ayosmart129Sheets"
+        }
+      }
+    },
+    {
+      "name": "Mark Archived in OIS Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2368,
+        144
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "IQltA3Y3aDA1AFgT",
+          "cachedResultName": "ois_scholarships"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "scholarshipKey",
+              "condition": "eq",
+              "keyValue": "={{ $('Loop Archive Rows').item.json.scholarshipKey }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "Archived_Expired",
+            "sheetSynced": false
+          },
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "type": "string"
+            },
+            {
+              "id": "sheetSynced",
+              "displayName": "sheetSynced",
+              "type": "boolean"
+            }
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Loop Archive Rows",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2592,
+        224
+      ],
+      "parameters": {
+        "batchSize": 1
+      }
+    },
+    {
+      "name": "Has Calendar Changes?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2624,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json._skip }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "name": "Emit Due Reminders Queue",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3376,
+        96
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const sd = $getWorkflowStaticData('global');\nconst list = sd.syncPlan?.reminderQueue || [];\nif (!list.length) return [{ json: { _skip: true } }];\nreturn list.map(x => ({ json: { _skip: false, ...x } }));"
+      },
+      "executeOnce": true
+    },
+    {
+      "name": "Create vs Update Event?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2896,
+        336
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.calAction }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "create"
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "name": "Create Calendar Event",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.4,
+      "position": [
+        3120,
+        144
+      ],
+      "parameters": {
+        "resource": "event",
+        "operation": "create",
+        "calendar": {
+          "__rl": true,
+          "cachedResultName": "primary",
+          "mode": "list",
+          "value": "primary"
+        },
+        "start": "={{ $json.deadlineIso }}",
+        "end": "={{ $json.endIso }}",
+        "useDefaultReminders": false,
+        "additionalFields": {
+          "allday": "yes",
+          "summary": "={{ $json.calSummary }}",
+          "description": "={{ $json.calDesc }}"
+        },
+        "remindersUi": {
+          "remindersValues": [
+            {
+              "method": "email",
+              "minutes": 1440
+            }
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "WYssxlLZgPz8ZaK8",
+          "name": "ayosmart129Calender"
+        }
+      }
+    },
+    {
+      "name": "Check Calendar Save Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3344,
+        240
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const res = $input.first()?.json || {};\nconst orig = $('Loop Calendar Ops').item.json || {};\nconst eventId = (!res.error && res.id) ? String(res.id) : '';\nreturn [{\n  json: {\n    saved: Boolean(eventId),\n    scholarshipKey: orig.scholarshipKey,\n    eventId,\n    calendarSyncHash: orig.calendarSyncHash\n  }\n}];"
+      }
+    },
+    {
+      "name": "Update Calendar Event",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.4,
+      "position": [
+        3120,
+        336
+      ],
+      "parameters": {
+        "resource": "event",
+        "operation": "update",
+        "calendar": {
+          "__rl": true,
+          "cachedResultName": "primary",
+          "mode": "list",
+          "value": "primary"
+        },
+        "eventId": "={{ $json.calendarEventId }}",
+        "useDefaultReminders": false,
+        "updateFields": {
+          "allday": "yes",
+          "start": "={{ $json.deadlineIso }}",
+          "end": "={{ $json.endIso }}",
+          "summary": "={{ $json.calSummary }}",
+          "description": "={{ $json.calDesc }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "WYssxlLZgPz8ZaK8",
+          "name": "ayosmart129Calender"
+        }
+      }
+    },
+    {
+      "name": "Loop Calendar Ops",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        4240,
+        368
+      ],
+      "parameters": {
+        "batchSize": 1
+      }
+    },
+    {
+      "name": "Calendar Event Saved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3568,
+        240
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.saved }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "name": "Save Event ID to Sheet1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3792,
+        176
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1kcvjyGnvpDDgvnTSDPb8uyd_cW8vm5J1JH6fyxjiRqA",
+          "cachedResultName": "Ayodele Scholarship Tracker"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "Scholarship ID"
+          ],
+          "value": {
+            "Scholarship ID": "={{ $json.scholarshipKey }}",
+            "Event ID": "={{ $json.eventId }}"
+          },
+          "schema": [
+            {
+              "id": "Scholarship ID",
+              "displayName": "Scholarship ID",
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Event ID",
+              "displayName": "Event ID",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "vBYGqwZZrVR1UbAV",
+          "name": "ayosmart129Sheets"
+        }
+      }
+    },
+    {
+      "name": "Save Calendar Hash to Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        4016,
+        176
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "IQltA3Y3aDA1AFgT",
+          "cachedResultName": "ois_scholarships"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "scholarshipKey",
+              "condition": "eq",
+              "keyValue": "={{ $('Check Calendar Save Result').item.json.scholarshipKey }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "calendarEventId": "={{ $('Check Calendar Save Result').item.json.eventId }}",
+            "calendarSyncHash": "={{ $('Check Calendar Save Result').item.json.calendarSyncHash }}"
+          },
+          "schema": [
+            {
+              "id": "calendarEventId",
+              "displayName": "calendarEventId",
+              "type": "string"
+            },
+            {
+              "id": "calendarSyncHash",
+              "displayName": "calendarSyncHash",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Has Due Reminders?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3600,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json._skip }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "name": "Build Sync Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4400,
+        224
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const sd = $getWorkflowStaticData('global');\nconst st = sd.syncPlan?.stats || {};\nreturn [{\n  json: {\n    eventId: 'sync_' + Date.now().toString(36),\n    domain: 'scholarship',\n    workflowId: $workflow.id,\n    workflowName: $workflow.name,\n    executionId: String($execution.id || ''),\n    nodeName: 'Build Sync Summary',\n    severity: 'info',\n    message: 'Sync complete: scanned=' + (st.activeRowsScanned || 0) + ', archived=' + (st.archivedCount || 0) + ', calCreate=' + (st.calCreated || 0) + ', calUpdate=' + (st.calUpdated || 0) + ', calSkip=' + (st.calSkippedUnchanged || 0) + ', reminders=' + (st.remindersSent || 0),\n    itemsProcessed: Number(st.activeRowsScanned || 0),\n    fastPathHits: Number(st.activeRowsScanned || 0),\n    llmCalls: 0,\n    detailsJson: JSON.stringify(st),\n    ...st\n  }\n}];"
+      },
+      "executeOnce": true
+    },
+    {
+      "name": "Log Sync Telemetry",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        4624,
+        224
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "UQZGM7MqiMYm9jou",
+          "cachedResultName": "ois_observability"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "eventId": "={{ $json.eventId }}",
+            "domain": "={{ $json.domain }}",
+            "workflowId": "={{ $json.workflowId }}",
+            "workflowName": "={{ $json.workflowName }}",
+            "executionId": "={{ $json.executionId }}",
+            "nodeName": "={{ $json.nodeName }}",
+            "severity": "={{ $json.severity }}",
+            "message": "={{ $json.message }}",
+            "itemsProcessed": "={{ $json.itemsProcessed }}",
+            "fastPathHits": "={{ $json.fastPathHits }}",
+            "llmCalls": 0,
+            "detailsJson": "={{ $json.detailsJson }}"
+          },
+          "schema": [
+            {
+              "id": "eventId",
+              "displayName": "eventId",
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "domain",
+              "displayName": "domain",
+              "type": "string"
+            },
+            {
+              "id": "workflowId",
+              "displayName": "workflowId",
+              "type": "string"
+            },
+            {
+              "id": "workflowName",
+              "displayName": "workflowName",
+              "type": "string"
+            },
+            {
+              "id": "executionId",
+              "displayName": "executionId",
+              "type": "string"
+            },
+            {
+              "id": "nodeName",
+              "displayName": "nodeName",
+              "type": "string"
+            },
+            {
+              "id": "severity",
+              "displayName": "severity",
+              "type": "string"
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "type": "string"
+            },
+            {
+              "id": "itemsProcessed",
+              "displayName": "itemsProcessed",
+              "type": "number"
+            },
+            {
+              "id": "fastPathHits",
+              "displayName": "fastPathHits",
+              "type": "number"
+            },
+            {
+              "id": "llmCalls",
+              "displayName": "llmCalls",
+              "type": "number"
+            },
+            {
+              "id": "detailsJson",
+              "displayName": "detailsJson",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Send Personal Gmail Reminder",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3872,
+        224
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "ayosmart129@gmail.com",
+        "subject": "={{ $json.emailSubject }}",
+        "emailType": "html",
+        "message": "={{ $json.emailHtml }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "OIS Scholarship Tracker",
+          "ccList": "bigsmartt@protonmail.com"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
+      "webhookId": "ef1484b9-6b25-4887-806b-8d0c8dccd3fa",
+      "executeOnce": true,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "U5DD9YbGCER7pVwP",
+          "name": "ayosmart129"
+        }
+      }
+    },
+    {
+      "name": "Send AtlasBot Reminder",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4096,
+        144
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "1299521913",
+        "text": "={{ $('Loop Due Reminders').item.json.tgText }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "additionalFields": {
+                      "callback_data": "={{ 'sch|st|R|' + $('Loop Due Reminders').item.json.cbKey }}"
+                    },
+                    "text": "🔍 Researching"
+                  },
+                  {
+                    "additionalFields": {
+                      "callback_data": "={{ 'sch|st|D|' + $('Loop Due Reminders').item.json.cbKey }}"
+                    },
+                    "text": "📄 Docs Prep"
+                  },
+                  {
+                    "additionalFields": {
+                      "callback_data": "={{ 'sch|st|S|' + $('Loop Due Reminders').item.json.cbKey }}"
+                    },
+                    "text": "✅ Submitted"
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "additionalFields": {
+                      "url": "={{ $('Loop Due Reminders').item.json.officialUrl }}"
+                    },
+                    "text": "🔗 Open Official Portal"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
+      "webhookId": "a8b2cff6-6613-47d8-90df-e0c08ddcac6a",
+      "credentials": {
+        "telegramApi": {
+          "id": "Z1NmBEOBoNnbXcHk",
+          "name": "AtlasBot"
+        }
+      }
+    },
+    {
+      "name": "Stamp Last Reminder in Sheet1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        4320,
+        144
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1kcvjyGnvpDDgvnTSDPb8uyd_cW8vm5J1JH6fyxjiRqA",
+          "cachedResultName": "Ayodele Scholarship Tracker"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "Scholarship ID"
+          ],
+          "value": {
+            "Scholarship ID": "={{ $('Loop Due Reminders').item.json.scholarshipKey }}",
+            "Last Reminder": "={{ $('Loop Due Reminders').item.json.todayIso }}"
+          },
+          "schema": [
+            {
+              "id": "Scholarship ID",
+              "displayName": "Scholarship ID",
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Last Reminder",
+              "displayName": "Last Reminder",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "vBYGqwZZrVR1UbAV",
+          "name": "ayosmart129Sheets"
+        }
+      }
+    },
+    {
+      "name": "Stamp Reminder Tier in Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        4544,
+        144
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "IQltA3Y3aDA1AFgT",
+          "cachedResultName": "ois_scholarships"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "scholarshipKey",
+              "condition": "eq",
+              "keyValue": "={{ $('Loop Due Reminders').item.json.scholarshipKey }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "lastReminderDate": "={{ $('Loop Due Reminders').item.json.todayIso }}",
+            "lastReminderTier": "={{ $('Loop Due Reminders').item.json.tierStr }}"
+          },
+          "schema": [
+            {
+              "id": "lastReminderDate",
+              "displayName": "lastReminderDate",
+              "type": "string"
+            },
+            {
+              "id": "lastReminderTier",
+              "displayName": "lastReminderTier",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Loop Due Reminders",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        4768,
+        224
+      ],
+      "parameters": {
+        "batchSize": 1
+      }
+    },
+    {
+      "name": "Sticky Note 41ec4ef6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        128
+      ],
+      "parameters": {
+        "content": "## OIS Scholarships - 2. Reminders, Calendar & Archival\n100% deterministic ($0 LLM cost), sequential stages to eliminate Google Sheets race conditions:\n1. Reconcile manual Sheet1 status edits back to ois_scholarships.\n2. Safely archive expired unapplied rows to Archived tab (strictly protects Submitted, Interview Stage, Accepted, Rejected; deletes in descending row_number order).\n3. Hash-gated Google Calendar sync (ayosmart129Calender) — skips unchanged events.\n4. Dual-channel reminders (30/14/7/3/1d) via ayosmart129 Gmail + AtlasBot inline action buttons, matched by immutable Scholarship ID.",
+        "color": 5,
+        "width": 608,
+        "height": 224
+      }
+    },
+    {
+      "name": "Prepare Consolidated Gmail Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3824,
+        96
+      ],
+      "parameters": {
+        "jsCode": "const sd = $getWorkflowStaticData('global');\nconst list = sd.syncPlan?.reminderQueue || [];\nconst todayIso = sd.syncPlan?.todayIso || new Date().toISOString().slice(0, 10);\nfunction esc(v) {\n  return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;').replace(/'/g, '&#39;');\n}\nconst urgentCount = list.filter(x => x.dayDiff <= 3).length;\nconst subject = '[OIS] ' + list.length + ' Scholarship Deadline' + (list.length === 1 ? '' : 's') + ' Due (' + todayIso + ')' + (urgentCount ? ' — ' + urgentCount + ' CRITICAL' : '');\n\nconst cardsHtml = list.map(item => {\n  const badgeBg = item.dayDiff <= 3 ? '#fee2e2' : (item.dayDiff <= 7 ? '#ffedd5' : '#fef9c3');\n  const badgeFg = item.dayDiff <= 3 ? '#991b1b' : (item.dayDiff <= 7 ? '#9a3412' : '#854d0e');\n  return '<tr><td style=\"padding:16px 24px;border-bottom:1px solid #e5e7eb;\">'\n    + '<div style=\"margin-bottom:8px;\"><span style=\"display:inline-block;background:' + badgeBg + ';color:' + badgeFg + ';border-radius:16px;padding:4px 12px;font-size:12px;font-weight:700;\">' + esc(item.daysLabel.toUpperCase()) + ' • ' + esc(item.deadlineIso) + '</span>'\n    + ' <span style=\"font-size:12px;color:#475569;margin-left:8px;\">Fit: <b>' + esc(item.relevance) + '</b> • ' + esc(item.status) + '</span></div>'\n    + '<div style=\"font-size:16px;font-weight:700;color:#0f172a;margin-bottom:4px;\">' + esc(item.programme) + '</div>'\n    + '<div style=\"font-size:13px;color:#475569;margin-bottom:12px;\">' + esc(item.university) + (item.country ? ' (' + esc(item.country) + ')' : '') + ' — ' + esc(item.fundingType) + '</div>'\n    + '<a href=\"' + esc(item.officialUrl) + '\" style=\"display:inline-block;background:#12304a;color:#ffffff;text-decoration:none;font-size:13px;font-weight:700;padding:9px 16px;border-radius:6px;\">Open Official Portal</a>'\n    + '</td></tr>';\n}).join('');\n\nconst emailHtml = '<div style=\"margin:0;background:#f3f6fa;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;color:#1f2937;\">'\n  + '<table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #dbe3ed;border-radius:12px;overflow:hidden;\">'\n  + '<tr><td style=\"background:#12304a;padding:22px 24px;color:#ffffff;\"><div style=\"font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#93c5fd;\">Opportunity Intelligence System</div><div style=\"font-size:20px;font-weight:700;margin-top:6px;\">Consolidated Scholarship Deadline Digest (' + list.length + ')</div></td></tr>'\n  + cardsHtml\n  + '<tr><td style=\"padding:16px 24px;background:#f8fafc;font-size:12px;color:#64748b;\">Tip: Use the AtlasBot inline buttons on Telegram to mark any scholarship as Researching, Docs Prep, or Submitted in one tap.</td></tr>'\n  + '</table></div>';\n\nreturn [{ json: { emailSubject: subject, emailHtml, count: list.length } }];",
+        "mode": "runOnceForAllItems"
+      },
+      "executeOnce": true
+    },
+    {
+      "name": "Emit AtlasBot Reminder Cards",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4272,
+        96
+      ],
+      "parameters": {
+        "jsCode": "const sd = $getWorkflowStaticData('global');\nconst list = sd.syncPlan?.telegramReminderQueue || sd.syncPlan?.reminderQueue || [];\nreturn list.map(x => ({ json: x }));",
+        "mode": "runOnceForAllItems"
+      },
+      "executeOnce": true
+    }
+  ],
+  "connections": {
+    "Manual Sync & Remind Run": {
+      "main": [
+        [
+          {
+            "node": "Read Active Sheet1 Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Active Sheet1 Rows": {
+      "main": [
+        [
+          {
+            "node": "Read OIS Scholarships Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read OIS Scholarships Table": {
+      "main": [
+        [
+          {
+            "node": "Reconcile State & Plan Stages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reconcile State & Plan Stages": {
+      "main": [
+        [
+          {
+            "node": "Emit Status Sync Batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Emit Status Sync Batch": {
+      "main": [
+        [
+          {
+            "node": "Has Status Syncs?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Status Syncs?": {
+      "main": [
+        [
+          {
+            "node": "Sync Manual Status to Table",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Emit Archive Queue (Desc)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sync Manual Status to Table": {
+      "main": [
+        [
+          {
+            "node": "Emit Archive Queue (Desc)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Emit Archive Queue (Desc)": {
+      "main": [
+        [
+          {
+            "node": "Has Expired Rows to Archive?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On Orchestrator Call": {
+      "main": [
+        [
+          {
+            "node": "Read Active Sheet1 Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Expired Rows to Archive?": {
+      "main": [
+        [
+          {
+            "node": "Loop Archive Rows",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Emit Hash-Gated Calendar Queue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Emit Hash-Gated Calendar Queue": {
+      "main": [
+        [
+          {
+            "node": "Has Calendar Changes?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Row to Archived Tab": {
+      "main": [
+        [
+          {
+            "node": "Delete Archived Row from Sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Archived Row from Sheet1": {
+      "main": [
+        [
+          {
+            "node": "Mark Archived in OIS Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Archived in OIS Table": {
+      "main": [
+        [
+          {
+            "node": "Loop Archive Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Archive Rows": {
+      "main": [
+        [
+          {
+            "node": "Emit Hash-Gated Calendar Queue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append Row to Archived Tab",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Calendar Changes?": {
+      "main": [
+        [
+          {
+            "node": "Loop Calendar Ops",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Emit Due Reminders Queue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Emit Due Reminders Queue": {
+      "main": [
+        [
+          {
+            "node": "Has Due Reminders?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create vs Update Event?": {
+      "main": [
+        [
+          {
+            "node": "Create Calendar Event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Calendar Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Calendar Event": {
+      "main": [
+        [
+          {
+            "node": "Check Calendar Save Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Calendar Save Result": {
+      "main": [
+        [
+          {
+            "node": "Calendar Event Saved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Calendar Event": {
+      "main": [
+        [
+          {
+            "node": "Check Calendar Save Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Calendar Ops": {
+      "main": [
+        [
+          {
+            "node": "Emit Due Reminders Queue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create vs Update Event?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendar Event Saved?": {
+      "main": [
+        [
+          {
+            "node": "Save Event ID to Sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Calendar Ops",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Event ID to Sheet1": {
+      "main": [
+        [
+          {
+            "node": "Save Calendar Hash to Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Calendar Hash to Table": {
+      "main": [
+        [
+          {
+            "node": "Loop Calendar Ops",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Due Reminders?": {
+      "main": [
+        [
+          {
+            "node": "Prepare Consolidated Gmail Digest",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Sync Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Sync Summary": {
+      "main": [
+        [
+          {
+            "node": "Log Sync Telemetry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send AtlasBot Reminder": {
+      "main": [
+        [
+          {
+            "node": "Stamp Last Reminder in Sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stamp Last Reminder in Sheet1": {
+      "main": [
+        [
+          {
+            "node": "Stamp Reminder Tier in Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stamp Reminder Tier in Table": {
+      "main": [
+        [
+          {
+            "node": "Loop Due Reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Due Reminders": {
+      "main": [
+        [
+          {
+            "node": "Build Sync Summary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send AtlasBot Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Consolidated Gmail Digest": {
+      "main": [
+        [
+          {
+            "node": "Send Personal Gmail Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Personal Gmail Reminder": {
+      "main": [
+        [
+          {
+            "node": "Emit AtlasBot Reminder Cards",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Emit AtlasBot Reminder Cards": {
+      "main": [
+        [
+          {
+            "node": "Loop Due Reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Africa/Lagos",
+    "executionOrder": "v1",
+    "executionTimeout": 300,
+    "errorWorkflow": "PqCEN1WyJRAkntyW",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": true,
+    "timeSavedPerExecution": 20
+  },
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp"
+  },
+  "tags": [
+    "ois",
+    "scholarships",
+    "reminders"
+  ],
+  "nodeGroups": [
+    {
+      "id": "ad44de2e-3a2c-42d0-9124-7363eff9599f",
+      "name": "Stage 1: Load & Reconcile State",
+      "nodeNames": [
+        "Read Active Sheet1 Rows",
+        "Read OIS Scholarships Table",
+        "Reconcile State & Plan Stages"
+      ],
+      "description": "Reads Sheet1 and ois_scholarships, computes safe archive queue, calendar hash diffs, and due reminders."
+    },
+    {
+      "id": "aecebec7-4573-4b5c-8b1c-a528cc700c75",
+      "name": "Stage 2: Safe Archival (Desc Order)",
+      "nodeNames": [
+        "Loop Archive Rows",
+        "Append Row to Archived Tab",
+        "Delete Archived Row from Sheet1",
+        "Mark Archived in OIS Table"
+      ],
+      "description": "Moves expired unapplied rows to Archived tab and deletes in descending row_number order."
+    },
+    {
+      "id": "95fc4d59-878c-4e89-9424-e91e1f9705dc",
+      "name": "Stage 3: Hash-Gated Calendar Sync",
+      "nodeNames": [
+        "Loop Calendar Ops",
+        "Create vs Update Event?",
+        "Create Calendar Event",
+        "Update Calendar Event",
+        "Check Calendar Save Result",
+        "Calendar Event Saved?",
+        "Save Event ID to Sheet1",
+        "Save Calendar Hash to Table"
+      ],
+      "description": "Creates/updates Google Calendar events only when content hash changed; saves Event ID by Scholarship ID."
+    },
+    {
+      "id": "4b81e61b-7753-4d84-a253-bdd279ba74d5",
+      "name": "Stage 4: Dual-Channel Reminders",
+      "nodeNames": [
+        "Prepare Consolidated Gmail Digest",
+        "Send Personal Gmail Reminder",
+        "Emit AtlasBot Reminder Cards",
+        "Loop Due Reminders",
+        "Send AtlasBot Reminder",
+        "Stamp Last Reminder in Sheet1",
+        "Stamp Reminder Tier in Table"
+      ],
+      "description": "Sends one consolidated Gmail deadline digest plus per-scholarship AtlasBot sch|st| inline-button cards, then stamps Sheet1 and Data Table."
+    },
+    {
+      "id": "7538e420-214d-45b5-bbda-1a167aa0b370",
+      "name": "Stage 5: Telemetry",
+      "nodeNames": [
+        "Build Sync Summary",
+        "Log Sync Telemetry"
+      ],
+      "description": "Logs sync, archive, calendar skip, and reminder metrics into ois_observability."
+    }
+  ]
+}

@@ -17,7 +17,7 @@ async function main() {
  fs.readFileSync(path.join(process.env.USERPROFILE, '.claude.json'), 'utf8')
  );
  const servers = globalConfig?.mcpServers || {};
- const serverName = 'n8n-contabo';
+ const serverName = 'n8n_contabo';
  const server = servers[serverName] || {};
  const endpoint = server.url;
  const token = server.headers?.Authorization || server.headers?.authorization || process.env.N8N_MCP_BEARER;

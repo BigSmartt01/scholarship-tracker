@@ -1,5 +1,7 @@
 # Scholarship Tracker Automation
 
+> Live note (2026-12-11): the description below documents the legacy single-workflow design. The live system is the four OIS Scholarship workflows described under Project files and in `AGENTS.md`.
+
 An n8n workflow that collects Masters-level scholarship opportunities from Scholarship Region, appends structured records to a Google Sheet, and reminds you before each deadline. Undergraduate programmes are excluded. One schedule trigger, `Daily at 09:00` Africa/Lagos, runs the scrape and then the reminders in the same execution.
 
 ## What it does
@@ -39,8 +41,15 @@ The title rules are intentionally conservative. A new post format or an opportun
 
 ## Project files
 
-- `workflows/Scholarship Tracker.json` - workflow export matching the live Contabo workflow "Scholarship Tracker". Do not re-import it over live unless the repo is the source of truth per AGENTS.md. Use `scripts/snapshot_live.js` to refresh it read-only from n8n.
-- `scripts/snapshot_live.js` - pulls the live Contabo workflow into the repo file without touching n8n.
+Live since 2026-12, the scholarship automation runs as four published workflows in the `Scholarships` folder under `Opportunity_Intelligence_System` (OIS) on Contabo, orchestrated daily by WF-3. The repo mirrors them read-only:
+
+- `workflows/ois_scholarships_1_discovery_and_enrichment.json` - export of `OIS Scholarships - 1. Discovery & Enrichment`.
+- `workflows/ois_scholarships_2_reminders_calendar_and_archival.json` - export of `OIS Scholarships - 2. Reminders, Calendar & Archival`.
+- `workflows/ois_scholarships_3_daily_orchestrator.json` - export of `OIS Scholarships - 3. Daily Orchestrator`.
+- `workflows/ois_scholarships_4_document_drafting.json` - export of `OIS Scholarships - 4. Document Drafting`.
+- `workflows/Scholarship Tracker.json` - legacy export of the retired single-workflow design. No live counterpart; never re-import it.
+- `scripts/snapshot_live.js` - refreshes a repo workflow export from a live JSON dump without touching n8n.
+- `scripts/mcp_send.js` - byte-exact MCP sender; pulls live workflows to disk read-only (`get_workflow_details`, `detailLevel: full`).
 - `docs/changelog.md` - dated record of workflow and documentation changes.
 - `docs/improvements.md` - completed improvements and follow-up ideas that need additional credentials or live sheet access.
 - `AGENTS.md` - project conventions, hard constraints, and the Claude / Grok role split.
